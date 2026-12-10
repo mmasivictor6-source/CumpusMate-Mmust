@@ -1,102 +1,525 @@
-// CampusMate MMUST — Supabase authentication (browser-safe publishable key only).
-// Add your Project URL and Publishable key from Supabase Settings > API Keys.
+// CampusMate MMUST — real Supabase authentication, profiles, feed, media, likes and comments.
+// Browser-safe publishable key only. Never place an sb_secret_ or service_role key here.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const SUPABASE_URL = 'https://cemnjsoqtwtaxjqolbhl.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_edsc6QdFTYmOCeIsKataQw_Yt2K3ywO';
 
-const configured = SUPABASE_URL.startsWith('https://') &&
-  !SUPABASE_URL.includes('PASTE_') &&
-  SUPABASE_PUBLISHABLE_KEY.startsWith('sb_publishable_') &&
-  !SUPABASE_PUBLISHABLE_KEY.includes('PASTE_');
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+});
+window.campusMateSupabase = supabase;
 
-const message = (text, isError = false) => {
-  const el = document.getElementById('authMessage');
-  if (el) {
-    el.textContent = text;
-    el.style.color = isError ? '#fca5a5' : '#a8b1ca';
-  }
+let currentUser = null;
+let selectedImages = [];
+let selectedVideo = null;
+let profileCache = null;
+let currentRole = null;
+let applicationStatus = null;
+
+const $ = (id) => document.getElementById(id);
+const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, c => ({
+  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+}[c]));
+const initials = (name = 'S') => (name.trim()[0] || 'S').toUpperCase();
+const fallbackAvatar = (name = 'S') =>
+  `https://placehold.co/100x100/303a60/ffffff?text=${encodeURIComponent(initials(name))}`;
+const setMessage = (id, text, error = false) => {
+  const el = $(id);
+  if (el) { el.textContent = text || ''; el.style.color = error ? '#fca5a5' : '#a8b1ca'; }
 };
+const formatDate = (value) => {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? 'Just now' : date.toLocaleString();
+};
+const safeFileName = (name) => name.toLowerCase().replace(/[^a-z0-9._-]/g, '-').slice(-90);
 
-const showAuthState = (user) => {
-  const signedOut = document.getElementById('authSignedOut');
-  const signedIn = document.getElementById('authSignedIn');
-  const headerButton = document.getElementById('authHeaderButton');
-  const avatar = document.getElementById('headerAvatar');
+function showAuthState(user) {
+  currentUser = user || null;
+  const signedOut = $('authSignedOut');
+  const signedIn = $('authSignedIn');
+  const headerButton = $('authHeaderButton');
+  const headerAvatar = $('headerAvatar');
   if (signedOut) signedOut.hidden = !!user;
   if (signedIn) signedIn.hidden = !user;
   if (headerButton) headerButton.textContent = user ? 'My account' : 'Sign in';
-  if (avatar) avatar.textContent = user ? (user.user_metadata?.display_name || user.email || 'S').charAt(0).toUpperCase() : 'G';
-  const email = document.getElementById('signedInEmail');
-  const name = document.getElementById('signedInName');
-  if (email) email.textContent = user?.email || '';
-  if (name) name.textContent = user?.user_metadata?.display_name || 'CampusMate student';
-};
+  const displayName = user?.user_metadata?.display_name || user?.email || 'Student';
+  if (headerAvatar) headerAvatar.textContent = initials(displayName);
+  if ($('signedInEmail')) $('signedInEmail').textContent = user?.email || '';
+}
 
-if (!configured) {
-  message('Connection setup needed: add your Supabase Project URL and Publishable key inside supabase.js. Do not paste a secret/service-role key here.');
-} else {
-  const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-  });
-  window.campusMateSupabase = supabase;
+async function loadProfile() {
+  if (!currentUser) return null;
+  const { data, error } = await supabase.from('profiles').select('*').eq('id', currentUser.id).maybeSingle();
+  if (error) throw error;
+  profileCache = data;
+  const name = data?.display_name || currentUser.user_metadata?.display_name || 'CampusMate student';
+  const avatar = data?.avatar_url || fallbackAvatar(name);
+  if ($('signedInName')) $('signedInName').textContent = name;
+  if ($('profileDisplayName')) $('profileDisplayName').value = data?.display_name || '';
+  if ($('profileCourse')) $('profileCourse').value = data?.course || '';
+  if ($('profileYear')) $('profileYear').value = data?.year_of_study || '';
+  if ($('profileAvatar')) $('profileAvatar').src = avatar;
+  if ($('composerAvatar')) $('composerAvatar').src = avatar;
+  if ($('headerAvatar')) {
+    $('headerAvatar').textContent = initials(name);
+    $('headerAvatar').style.backgroundImage = `url("${avatar}")`;
+    $('headerAvatar').style.backgroundSize = 'cover';
+    $('headerAvatar').style.backgroundPosition = 'center';
+  }
+  return data;
+}
 
-  const signupForm = document.getElementById('signupForm');
-  const loginForm = document.getElementById('loginForm');
-  document.getElementById('showSignup')?.addEventListener('click', () => {
-    signupForm.hidden = false; loginForm.hidden = true; message('Create your free CampusMate account.');
+async function uploadPublicFile(bucket, file, folder) {
+  const extension = safeFileName(file.name).split('.').pop() || 'bin';
+  const path = `${currentUser.id}/${folder}-${Date.now()}-${crypto.randomUUID()}.${extension}`;
+  const { error } = await supabase.storage.from(bucket).upload(path, file, {
+    cacheControl: '3600', upsert: false, contentType: file.type || undefined
   });
-  document.getElementById('showLogin')?.addEventListener('click', () => {
-    signupForm.hidden = true; loginForm.hidden = false; message('Sign in to your CampusMate account.');
-  });
+  if (error) throw error;
+  const { data } = supabase.storage.from(bucket).getPublicUrl(path);
+  return data.publicUrl;
+}
 
-  signupForm?.addEventListener('submit', async (event) => {
+function renderMediaPreview() {
+  const box = $('mediaPreview');
+  if (!box) return;
+  box.replaceChildren();
+  [...selectedImages, ...(selectedVideo ? [selectedVideo] : [])].forEach(file => {
+    const url = URL.createObjectURL(file);
+    const element = file.type.startsWith('video/') ? document.createElement('video') : document.createElement('img');
+    element.src = url;
+    if (element.tagName === 'VIDEO') { element.muted = true; element.controls = true; }
+    element.alt = file.name;
+    box.append(element);
+  });
+}
+
+function mediaMarkup(media = []) {
+  if (!Array.isArray(media) || !media.length) return '';
+  const items = media.map(item => {
+    const url = escapeHtml(item.url || '');
+    if (item.type === 'video') return `<video class="post-media" controls playsinline preload="metadata" src="${url}"></video>`;
+    return `<a href="${url}" target="_blank" rel="noopener"><img class="post-media" loading="lazy" src="${url}" alt="CampusMate post photo"></a>`;
+  });
+  return items.length > 1 ? `<div class="post-media-grid">${items.join('')}</div>` : items[0];
+}
+
+function renderPost(post, likedIds, likesCount, comments) {
+  const author = post.profiles || {};
+  const name = author.display_name || 'CampusMate student';
+  const avatar = author.avatar_url || fallbackAvatar(name);
+  const liked = likedIds.has(post.id);
+  const commentRows = comments.map(comment => {
+    const commenter = comment.profiles || {};
+    const commentName = commenter.display_name || 'Student';
+    return `<div class="comment-item"><strong>${escapeHtml(commentName)}:</strong> ${escapeHtml(comment.body)}</div>`;
+  }).join('');
+  return `<article class="feed-post" id="post-${escapeHtml(post.id)}" data-post-id="${escapeHtml(post.id)}">
+    <div class="post-head"><img class="post-author-avatar" src="${escapeHtml(avatar)}" alt="">
+      <div><strong>${escapeHtml(name)}</strong><span class="muted tiny">${escapeHtml(author.course || 'MMUST student')} · ${escapeHtml(formatDate(post.created_at))}</span></div>
+    </div>
+    ${post.body ? `<p class="post-text">${escapeHtml(post.body)}</p>` : ''}
+    ${mediaMarkup(post.media)}
+    <div class="post-actions">
+      <button class="action like-button" type="button" data-like="${escapeHtml(post.id)}">${liked ? '♥ Liked' : '♡ Like'} · ${likesCount}</button>
+      <button class="action" type="button" data-focus-comment="${escapeHtml(post.id)}">💬 Comment · ${comments.length}</button>
+      <button class="action" type="button" data-share="${escapeHtml(post.id)}">↗ Share</button>
+      ${currentUser?.id === post.user_id ? `<button class="action" type="button" data-delete-post="${escapeHtml(post.id)}">🗑 Delete</button>` : ''}
+    </div>
+    <div class="comment-list">${commentRows}</div>
+    ${currentUser ? `<form class="comment-form" data-comment-form="${escapeHtml(post.id)}"><input name="comment" maxlength="1000" required placeholder="Write a comment…"><button class="action" type="submit">Send</button></form>` : '<p class="muted tiny">Sign in to like or comment.</p>'}
+  </article>`;
+}
+
+function isAdmin() {
+  return currentRole === 'admin' || currentRole === 'super_admin';
+}
+
+function canUseCommunity() {
+  return isAdmin() || applicationStatus === 'approved';
+}
+
+async function loadRoleAndApplication() {
+  currentRole = null;
+  applicationStatus = null;
+  if (!currentUser) return;
+
+  const { data: roleRow, error: roleError } = await supabase
+    .from('user_roles').select('role').eq('user_id', currentUser.id).maybeSingle();
+  if (roleError) console.warn('Could not read CampusMate role:', roleError.message);
+  currentRole = roleRow?.role || null;
+
+  const adminNav = $('adminNavItem');
+  if (adminNav) adminNav.hidden = !isAdmin();
+
+  if (isAdmin()) {
+    applicationStatus = 'approved';
+    const statusBox = $('studentApplicationStatus');
+    if (statusBox) { statusBox.hidden = false; statusBox.textContent = '🛡️ CampusMate administrator account.'; }
+    await loadAdminDashboard();
+    return;
+  }
+
+  // Create a pending application from the registration details supplied at sign-up.
+  await ensureStudentApplicationFromMetadata();
+  const { data: application, error } = await supabase
+    .from('student_applications')
+    .select('status, registration_number, full_name')
+    .eq('user_id', currentUser.id).maybeSingle();
+  if (error) {
+    console.warn('Application status:', error.message);
+    setMessage('authMessage', 'Your account is signed in, but your application status could not be loaded. Contact the CampusMate admin.', true);
+  }
+  applicationStatus = application?.status || null;
+  const statusBox = $('studentApplicationStatus');
+  if (statusBox) {
+    statusBox.hidden = false;
+    const messages = {
+      pending: '⏳ Your MMUST application is pending manual review. You will get access after the admin approves it.',
+      approved: '✅ Your student application has been approved. Welcome to CampusMate!',
+      rejected: 'Your application was not approved. Please contact the CampusMate admin if you believe this is a mistake.'
+    };
+    statusBox.textContent = messages[applicationStatus] || 'No student application was found for this account. Sign out and contact the CampusMate admin for help.';
+  }
+}
+
+async function ensureStudentApplicationFromMetadata() {
+  if (!currentUser || isAdmin()) return;
+  const metadata = currentUser.user_metadata || {};
+  const registration_number = String(metadata.registration_number || '').trim().toUpperCase();
+  if (!registration_number) return;
+
+  const { data: existing, error: readError } = await supabase
+    .from('student_applications').select('user_id').eq('user_id', currentUser.id).maybeSingle();
+  if (readError || existing) return;
+
+  const { error } = await supabase.from('student_applications').upsert({
+    user_id: currentUser.id,
+    registration_number,
+    full_name: String(metadata.display_name || '').trim(),
+    course: String(metadata.course || '').trim(),
+    year_of_study: String(metadata.year_of_study || '').trim(),
+    status: 'pending'
+  }, { onConflict: 'user_id', ignoreDuplicates: true });
+  if (error) {
+    console.warn('Could not submit student application:', error.message);
+    setMessage('authMessage', `Your account exists, but the student application was not submitted: ${error.message}`, true);
+  }
+}
+
+function renderAdminApplications(rows) {
+  const target = $('adminApplications');
+  if (!target) return;
+  if (!rows?.length) {
+    target.innerHTML = '<div class="empty">No student applications have been submitted yet.</div>';
+    return;
+  }
+  target.innerHTML = rows.map(row => `
+    <article class="feed-post" data-application="${escapeHtml(row.user_id)}">
+      <div class="section-head"><strong>${escapeHtml(row.full_name || 'Name not provided')}</strong><span class="tag">${escapeHtml(row.status)}</span></div>
+      <p class="muted tiny">Registration: <strong>${escapeHtml(row.registration_number)}</strong><br>
+      Course: ${escapeHtml(row.course)} · ${escapeHtml(row.year_of_study)}<br>
+      Submitted: ${escapeHtml(formatDate(row.submitted_at))}</p>
+      ${row.status === 'pending' ? `<div class="post-actions"><button class="btn primary" type="button" data-review="approved" data-user="${escapeHtml(row.user_id)}">Approve</button><button class="btn" type="button" data-review="rejected" data-user="${escapeHtml(row.user_id)}">Reject</button></div>` : ''}
+    </article>`).join('');
+}
+
+async function loadAdminDashboard() {
+  if (!isAdmin()) return;
+  setMessage('adminMessage', 'Loading student applications…');
+  const { data, error } = await supabase.from('student_applications')
+    .select('user_id,registration_number,full_name,course,year_of_study,status,submitted_at')
+    .order('submitted_at', { ascending: false });
+  if (error) {
+    setMessage('adminMessage', `Could not load applications: ${error.message}`, true);
+    return;
+  }
+  const rows = data || [];
+  const count = status => rows.filter(row => row.status === status).length;
+  if ($('applicationTotal')) $('applicationTotal').textContent = String(rows.length);
+  if ($('applicationPending')) $('applicationPending').textContent = String(count('pending'));
+  if ($('applicationApproved')) $('applicationApproved').textContent = String(count('approved'));
+  if ($('applicationRejected')) $('applicationRejected').textContent = String(count('rejected'));
+  setMessage('adminMessage', `${rows.length} application(s). Verify registration details independently before approving.`);
+  renderAdminApplications(rows);
+}
+
+async function reviewStudentApplication(userId, status) {
+  if (!isAdmin() || !['approved', 'rejected'].includes(status)) return;
+  const verb = status === 'approved' ? 'approve' : 'reject';
+  if (!confirm(`Are you sure you want to ${verb} this student application?`)) return;
+  const { error } = await supabase.from('student_applications').update({
+    status, reviewed_by: currentUser.id, reviewed_at: new Date().toISOString()
+  }).eq('user_id', userId);
+  if (error) {
+    setMessage('adminMessage', `Could not ${verb} application: ${error.message}`, true);
+    return;
+  }
+  setMessage('adminMessage', `Application ${status}.`);
+  await loadAdminDashboard();
+}
+
+async function loadFeed() {
+  const feed = $('feed');
+  if (!feed) return;
+  if (!currentUser) {
+    feed.innerHTML = '<div class="feed-empty">Sign in to view the MMUST community feed and interact with posts.</div>';
+    return;
+  }
+  if (!canUseCommunity()) {
+    feed.innerHTML = '<div class="feed-empty">Your account is awaiting MMUST student verification. The community feed will be available after admin approval.</div>';
+    return;
+  }
+  feed.innerHTML = '<div class="feed-empty">Loading campus posts…</div>';
+  const { data: posts, error } = await supabase
+    .from('posts')
+    .select('id,user_id,body,media,created_at,profiles!posts_user_id_fkey(display_name,course,avatar_url)')
+    .order('created_at', { ascending: false }).limit(50);
+  if (error) {
+    feed.innerHTML = `<div class="feed-empty">Could not load posts: ${escapeHtml(error.message)}<br><small>Check that the CampusMate SQL setup has been run.</small></div>`;
+    return;
+  }
+  if (!posts?.length) {
+    feed.innerHTML = '<div class="feed-empty">No posts yet. Be the first to share a campus moment! 📸</div>';
+    return;
+  }
+  const ids = posts.map(p => p.id);
+  const [{ data: likes }, { data: comments }] = await Promise.all([
+    supabase.from('post_likes').select('post_id,user_id').in('post_id', ids),
+    supabase.from('post_comments').select('id,post_id,user_id,body,created_at,profiles!post_comments_user_id_fkey(display_name)').in('post_id', ids).order('created_at', { ascending: true })
+  ]);
+  const likedIds = new Set((likes || []).filter(x => x.user_id === currentUser?.id).map(x => x.post_id));
+  const html = posts.map(post => {
+    const postLikes = (likes || []).filter(x => x.post_id === post.id);
+    const postComments = (comments || []).filter(x => x.post_id === post.id);
+    return renderPost(post, likedIds, postLikes.length, postComments);
+  }).join('');
+  feed.innerHTML = html;
+}
+
+async function publishCampusPost() {
+  if (!currentUser) { setMessage('feedMessage', 'Please sign in before publishing a post.', true); return; }
+  if (!canUseCommunity()) { setMessage('feedMessage', 'Your MMUST student application must be approved before posting.', true); return; }
+  const body = $('postText').value.trim();
+  const button = $('publishPostButton');
+  if (!body && !selectedImages.length && !selectedVideo) {
+    setMessage('feedMessage', 'Write something or choose a photo/video first.', true); return;
+  }
+  if (selectedImages.length > 5) { setMessage('feedMessage', 'Choose no more than 5 photos per post.', true); return; }
+  if (selectedVideo && selectedImages.length) { setMessage('feedMessage', 'Please publish either photos or one video in a post, not both.', true); return; }
+  button.disabled = true;
+  setMessage('feedMessage', 'Uploading your post… please keep this page open.');
+  try {
+    const media = [];
+    for (const file of selectedImages) {
+      if (!file.type.startsWith('image/')) throw new Error('One of the selected files is not an image.');
+      if (file.size > 12 * 1024 * 1024) throw new Error('Each photo must be 12 MB or smaller.');
+      media.push({ type: 'image', url: await uploadPublicFile('post-media', file, 'photo'), name: file.name });
+    }
+    if (selectedVideo) {
+      if (!selectedVideo.type.startsWith('video/')) throw new Error('Please choose a video file.');
+      if (selectedVideo.size > 100 * 1024 * 1024) throw new Error('Video must be 100 MB or smaller.');
+      media.push({ type: 'video', url: await uploadPublicFile('post-media', selectedVideo, 'video'), name: selectedVideo.name });
+    }
+    const { error } = await supabase.from('posts').insert({ user_id: currentUser.id, body, media });
+    if (error) throw error;
+    $('postText').value = '';
+    if ($('postImages')) $('postImages').value = '';
+    if ($('postVideo')) $('postVideo').value = '';
+    selectedImages = []; selectedVideo = null; $('mediaPreview')?.replaceChildren();
+    setMessage('feedMessage', 'Your post has been published!');
+    await loadFeed();
+  } catch (error) {
+    setMessage('feedMessage', error.message || 'Could not publish your post.', true);
+  } finally { button.disabled = false; }
+}
+
+async function toggleLike(postId) {
+  if (!currentUser) return alert('Please sign in to like posts.');
+  if (!canUseCommunity()) return alert('Your MMUST student application must be approved first.');
+  const { data: existing, error: findError } = await supabase.from('post_likes').select('post_id').eq('post_id', postId).eq('user_id', currentUser.id).maybeSingle();
+  if (findError) return alert(findError.message);
+  const result = existing
+    ? await supabase.from('post_likes').delete().eq('post_id', postId).eq('user_id', currentUser.id)
+    : await supabase.from('post_likes').insert({ post_id: postId, user_id: currentUser.id });
+  if (result.error) alert(result.error.message);
+  else await loadFeed();
+}
+
+async function addComment(postId, body) {
+  if (!currentUser) return alert('Please sign in to comment.');
+  if (!canUseCommunity()) return alert('Your MMUST student application must be approved first.');
+  const { error } = await supabase.from('post_comments').insert({ post_id: postId, user_id: currentUser.id, body });
+  if (error) alert(error.message);
+  else await loadFeed();
+}
+
+async function deletePost(postId) {
+  if (!currentUser || !confirm('Delete this post? Uploaded media files may remain in storage until cleaned up.')) return;
+  const { error } = await supabase.from('posts').delete().eq('id', postId).eq('user_id', currentUser.id);
+  if (error) alert(error.message); else await loadFeed();
+}
+
+async function saveProfile() {
+  if (!currentUser) return;
+  const button = $('saveProfileButton');
+  button.disabled = true;
+  setMessage('profileMessage', 'Saving your profile…');
+  try {
+    const display_name = $('profileDisplayName').value.trim();
+    const course = $('profileCourse').value.trim();
+    const year_of_study = $('profileYear').value || null;
+    if (!display_name) throw new Error('Please enter your display name.');
+    const file = $('avatarFile').files[0];
+    let avatar_url = profileCache?.avatar_url || null;
+    if (file) {
+      if (!file.type.startsWith('image/')) throw new Error('Choose an image for your profile picture.');
+      if (file.size > 5 * 1024 * 1024) throw new Error('Profile picture must be 5 MB or smaller.');
+      avatar_url = await uploadPublicFile('avatars', file, 'avatar');
+    }
+    const { error } = await supabase.from('profiles').upsert({
+      id: currentUser.id, display_name, course, year_of_study, avatar_url, updated_at: new Date().toISOString()
+    });
+    if (error) throw error;
+    await supabase.auth.updateUser({ data: { display_name, course, year_of_study } });
+    $('avatarFile').value = '';
+    await loadProfile();
+    setMessage('profileMessage', 'Profile saved successfully.');
+    await loadFeed();
+  } catch (error) { setMessage('profileMessage', error.message || 'Could not save profile.', true); }
+  finally { button.disabled = false; }
+}
+
+function bindUI() {
+  $('showSignup')?.addEventListener('click', () => {
+    $('signupForm').hidden = false; $('loginForm').hidden = true;
+    setMessage('authMessage', 'Create your free CampusMate account.');
+  });
+  $('showLogin')?.addEventListener('click', () => {
+    $('signupForm').hidden = true; $('loginForm').hidden = false;
+    setMessage('authMessage', 'Sign in to your CampusMate account.');
+  });
+  $('signupForm')?.addEventListener('submit', async event => {
     event.preventDefault();
-    const button = signupForm.querySelector('button[type="submit"]');
-    button.disabled = true; message('Creating your account…');
-    const display_name = document.getElementById('signupName').value.trim();
-    const course = document.getElementById('signupCourse').value.trim();
-    const year_of_study = document.getElementById('signupYear').value;
-    const email = document.getElementById('signupEmail').value.trim();
-    const password = document.getElementById('signupPassword').value;
+    const form = event.currentTarget, button = form.querySelector('button[type="submit"]');
+    button.disabled = true; setMessage('authMessage', 'Creating your account…');
+    const registration_number = $('signupRegNumber').value.trim().toUpperCase();
+    const display_name = $('signupName').value.trim();
+    const course = $('signupCourse').value.trim();
+    const year_of_study = $('signupYear').value;
+    const email = $('signupEmail').value.trim();
+    const password = $('signupPassword').value;
     const { data, error } = await supabase.auth.signUp({
       email, password,
-      options: {
-        emailRedirectTo: window.location.href.split('#')[0],
-        data: { display_name, course, year_of_study, campus: 'MMUST' }
-      }
+      options: { emailRedirectTo: window.location.origin + window.location.pathname,
+        data: { registration_number, display_name, course, year_of_study, campus: 'MMUST' } }
     });
     button.disabled = false;
-    if (error) return message(error.message, true);
+    if (error) return setMessage('authMessage', error.message, true);
     if (data.session) {
-      showAuthState(data.user);
-      message('Account created and signed in successfully.');
+      showAuthState(data.user); await afterLogin();
+      setMessage('authMessage', 'Account created. Your MMUST application is awaiting admin review.');
     } else {
-      message('Account created. Check your email and click the verification link before signing in.');
-      signupForm.reset();
+      setMessage('authMessage', 'Account created. Check your email to verify it. Your student application will be submitted when you first sign in.');
+      form.reset();
     }
   });
-
-  loginForm?.addEventListener('submit', async (event) => {
+  $('loginForm')?.addEventListener('submit', async event => {
     event.preventDefault();
-    const button = loginForm.querySelector('button[type="submit"]');
-    button.disabled = true; message('Signing you in…');
-    const email = document.getElementById('loginEmail').value.trim();
-    const password = document.getElementById('loginPassword').value;
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    const form = event.currentTarget, button = form.querySelector('button[type="submit"]');
+    button.disabled = true; setMessage('authMessage', 'Signing you in…');
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: $('loginEmail').value.trim(), password: $('loginPassword').value
+    });
     button.disabled = false;
-    if (error) return message(error.message, true);
-    showAuthState(data.user); message('You are signed in. Welcome to CampusMate!');
-    loginForm.reset();
+    if (error) return setMessage('authMessage', error.message, true);
+    showAuthState(data.user); await afterLogin();
+    setMessage('authMessage', 'You are signed in. Welcome to CampusMate!');
+    form.reset();
   });
-
-  document.getElementById('signOutButton')?.addEventListener('click', async () => {
+  $('signOutButton')?.addEventListener('click', async () => {
     const { error } = await supabase.auth.signOut();
-    if (error) return message(error.message, true);
-    showAuthState(null); message('You have signed out.');
+    if (error) return setMessage('authMessage', error.message, true);
+    showAuthState(null); profileCache = null; currentRole = null; applicationStatus = null; if ($('adminNavItem')) $('adminNavItem').hidden = true; if ($('studentApplicationStatus')) $('studentApplicationStatus').hidden = true; await loadFeed();
+    setMessage('authMessage', 'You have signed out.');
   });
+  $('saveProfileButton')?.addEventListener('click', saveProfile);
+  $('publishPostButton')?.addEventListener('click', publishCampusPost);
+  $('refreshApplicationsButton')?.addEventListener('click', loadAdminDashboard);
+  $('adminApplications')?.addEventListener('click', async event => {
+    const button = event.target.closest('[data-review]');
+    if (button) await reviewStudentApplication(button.dataset.user, button.dataset.review);
+  });
+  $('postImages')?.addEventListener('change', event => {
+    selectedImages = Array.from(event.target.files || []);
+    selectedVideo = null; $('postVideo').value = '';
+    if (selectedImages.length > 5) { selectedImages = selectedImages.slice(0,5); setMessage('feedMessage','Only the first 5 photos were selected.'); }
+    renderMediaPreview();
+  });
+  $('postVideo')?.addEventListener('change', event => {
+    selectedVideo = event.target.files?.[0] || null;
+    selectedImages = []; $('postImages').value = '';
+    renderMediaPreview();
+  });
+  $('feed')?.addEventListener('click', async event => {
+    const likeButton = event.target.closest('[data-like]');
+    const focusButton = event.target.closest('[data-focus-comment]');
+    const shareButton = event.target.closest('[data-share]');
+    const deleteButton = event.target.closest('[data-delete-post]');
+    if (likeButton) await toggleLike(likeButton.dataset.like);
+    if (focusButton) document.querySelector(`[data-comment-form="${CSS.escape(focusButton.dataset.focusComment)}"] input`)?.focus();
+    if (shareButton) {
+      const url = `${location.origin}${location.pathname}#post-${shareButton.dataset.share}`;
+      try { await navigator.clipboard.writeText(url); alert('Post link copied!'); } catch { alert(url); }
+    }
+    if (deleteButton) await deletePost(deleteButton.dataset.deletePost);
+  });
+  $('feed')?.addEventListener('submit', async event => {
+    const form = event.target.closest('[data-comment-form]');
+    if (!form) return;
+    event.preventDefault();
+    const input = form.elements.comment;
+    const body = input.value.trim();
+    if (!body) return;
+    await addComment(form.dataset.commentForm, body);
+  });
+}
 
+async function ensureProfileFromMetadata(user) {
+  const metadata = user.user_metadata || {};
+  const { error } = await supabase.from('profiles').upsert({
+    id: user.id,
+    display_name: metadata.display_name || user.email?.split('@')[0] || 'CampusMate student',
+    course: metadata.course || '',
+    year_of_study: metadata.year_of_study || null
+  }, { onConflict: 'id', ignoreDuplicates: true });
+  if (error) console.warn('Profile bootstrap:', error.message);
+}
+
+async function afterLogin() {
+  try { await ensureProfileFromMetadata(currentUser); await loadProfile(); }
+  catch (error) { setMessage('profileMessage', error.message, true); }
+  await loadRoleAndApplication();
+  await loadFeed();
+}
+
+async function init() {
+  bindUI();
   const { data: { session } } = await supabase.auth.getSession();
   showAuthState(session?.user || null);
-  supabase.auth.onAuthStateChange((_event, sessionNow) => showAuthState(sessionNow?.user || null));
+  if (session?.user) await afterLogin(); else await loadFeed();
+  supabase.auth.onAuthStateChange((event, sessionNow) => {
+    const user = sessionNow?.user || null;
+    showAuthState(user);
+    if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+      setTimeout(() => afterLogin(), 0);
+    } else if (event === 'SIGNED_OUT') {
+      profileCache = null; currentRole = null; applicationStatus = null; if ($('adminNavItem')) $('adminNavItem').hidden = true; if ($('studentApplicationStatus')) $('studentApplicationStatus').hidden = true; loadFeed();
+    }
+  });
 }
+init().catch(error => {
+  console.error(error);
+  setMessage('authMessage', `CampusMate could not start: ${error.message}`, true);
+});

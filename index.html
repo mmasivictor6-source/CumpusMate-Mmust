@@ -41,6 +41,7 @@ footer{border-top:1px solid var(--line);padding:20px 0;color:#8490ad;font-size:1
   <button class="nav-item" data-view="polls" onclick="showView('polls')"><span class="ico">📊</span><span>Campus polls</span></button>
   <button class="nav-item" data-view="hustles" onclick="showView('hustles')"><span class="ico">💼</span><span>Student hustles</span></button>
   <button class="nav-item" data-view="advertise" onclick="showView('advertise')"><span class="ico">📣</span><span>Advertise with us</span></button>
+  <button class="nav-item" id="adminNavItem" data-view="admin" onclick="showView('admin')" hidden><span class="ico">🛡️</span><span>Admin dashboard</span></button>
   <div class="nav-label">You</div>
   <button class="nav-item" data-view="profile" onclick="showView('profile')"><span class="ico">👤</span><span>My profile</span></button>
 </nav>
@@ -55,7 +56,7 @@ footer{border-top:1px solid var(--line);padding:20px 0;color:#8490ad;font-size:1
   </div></div>
   <div class="card"><div class="section-head"><h2>Campus feed</h2><span class="muted tiny">Community posts</span></div>
     <div class="composer"><div class="avatar">Y</div><textarea id="postText" placeholder="What's happening on campus? Share with the community..."></textarea></div>
-    <div class="composer-foot"><span class="muted tiny">Be kind. Keep it respectful.</span><button class="btn primary" onclick="addPost()">Post update</button></div>
+    <div class="composer-foot"><span class="muted tiny">Be kind. Keep it respectful.</span><button class="btn primary" id="publishPostButton" type="button">Post update</button></div><p id="feedMessage" class="muted tiny" role="status"></p>
     <div id="feed"><article class="feed-post"><div class="post-head"><div class="avatar">M</div><div><strong>MMUST Community <span class="tag">WELCOME</span></strong><span class="muted tiny">CampusMate team · Just now</span></div></div><p class="post-text">Welcome to CampusMate! 🎉 This is your space to connect, share what's happening and make the most of campus life. Introduce yourself in the comments — what course or year are you in?</p><div class="post-actions"><button class="action" onclick="like(this)">♡ Like</button><button class="action" onclick="commentPost()">💬 Comment</button><button class="action" onclick="sharePost()">↗ Share</button></div></article></div>
   </div>
 </section>
@@ -87,6 +88,20 @@ footer{border-top:1px solid var(--line);padding:20px 0;color:#8490ad;font-size:1
     <div class="notice">Prototype only: this form does not send a request or collect payment yet. The request is displayed in this browser. We'll connect a secure admin workflow and M-Pesa payment after the business process is tested.</div>
   </div>
 </section>
+<section id="admin" class="panel-view">
+  <div class="hero"><div class="eyebrow">CAMPUSMATE CONTROL CENTRE</div><h1>Admin dashboard</h1><p>Review MMUST student applications and manage access decisions. Verify each registration number against your trusted university records before approving.</p></div>
+  <div class="card"><div class="section-head"><h2>📋 Student applications</h2><button class="btn" id="refreshApplicationsButton" type="button">Refresh</button></div>
+    <div class="feature-grid" style="margin-bottom:14px">
+      <div class="feature"><small>All applications</small><b id="applicationTotal">—</b></div>
+      <div class="feature"><small>Awaiting review</small><b id="applicationPending">—</b></div>
+      <div class="feature"><small>Approved</small><b id="applicationApproved">—</b></div>
+      <div class="feature"><small>Rejected</small><b id="applicationRejected">—</b></div>
+    </div>
+    <p id="adminMessage" class="muted tiny" role="status">Loading applications…</p>
+    <div id="adminApplications"></div>
+  </div>
+  <div class="notice">Manual verification is required. A registration number entered by a student is not proof of enrolment. Do not approve an application until you have checked it independently.</div>
+</section>
 <section id="profile" class="panel-view">
   <div class="card">
     <div class="eyebrow">YOUR CAMPUS IDENTITY</div><h2>👤 CampusMate account</h2>
@@ -98,7 +113,8 @@ footer{border-top:1px solid var(--line);padding:20px 0;color:#8490ad;font-size:1
       </div>
       <form id="signupForm">
         <h3>Create your student account</h3>
-        <label class="form-label" for="signupName">Display name</label><input id="signupName" class="field" autocomplete="name" required maxlength="60" placeholder="Your name on CampusMate">
+        <label class="form-label" for="signupRegNumber">MMUST registration number</label><input id="signupRegNumber" class="field" autocomplete="off" required maxlength="50" placeholder="e.g. COM/001/2026">
+        <label class="form-label" for="signupName">Full name (as recorded by MMUST)</label><input id="signupName" class="field" autocomplete="name" required maxlength="60" placeholder="Your name on CampusMate">
         <label class="form-label" for="signupCourse">Course / programme</label><input id="signupCourse" class="field" required maxlength="120" placeholder="e.g. B.Ed Arts">
         <label class="form-label" for="signupYear">Year of study</label><select id="signupYear" class="field" required><option value="">Choose year</option><option>Year 1</option><option>Year 2</option><option>Year 3</option><option>Year 4</option><option>Year 5+</option></select>
         <label class="form-label" for="signupEmail">Email address</label><input id="signupEmail" class="field" type="email" autocomplete="email" required placeholder="you@example.com">
@@ -115,10 +131,11 @@ footer{border-top:1px solid var(--line);padding:20px 0;color:#8490ad;font-size:1
     <div id="authSignedIn" hidden>
       <p class="muted">Signed in as <strong id="signedInEmail"></strong></p>
       <p id="signedInName"></p>
+      <div id="studentApplicationStatus" class="notice" hidden></div>
       <button class="btn" id="signOutButton" type="button">Sign out</button>
     </div>
     <p id="authMessage" class="muted tiny" role="status" aria-live="polite"></p>
-    <div class="notice">Use an email address you can access. Email verification is enabled. CampusMate does not currently verify MMUST enrolment; do not submit student ID numbers or other sensitive documents here.</div>
+    <div class="notice">Use an email address you can access. Email verification is enabled. Your MMUST registration details are reviewed manually by the CampusMate admin. Do not upload ID cards or other sensitive documents here.</div>
   </div>
 </section>
 </main>
@@ -132,7 +149,7 @@ footer{border-top:1px solid var(--line);padding:20px 0;color:#8490ad;font-size:1
   <div class="right-card"><h3>🛡️ Community first</h3><p class="muted tiny">Respect privacy. No bullying, scams, harassment or exposing other people's private information. Report harmful content when moderation is enabled.</p></div>
 </aside>
 </div>
-<footer><div class="shell">CampusMate MMUST · Your Campus. Your People. Your World. · A student community concept.</div></footer>
+<footer><div class="shell">CampusMate MMUST · Your Campus. Your People. Your World. · Student community platform.</div></footer>
 <script>
 function showView(id){document.querySelectorAll('.panel-view').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.view===id));window.scrollTo({top:0,behavior:'smooth'})}
 function addPost(){let t=document.getElementById('postText'),v=t.value.trim();if(!v)return alert('Write something first.');let a=document.createElement('article');a.className='feed-post';a.innerHTML='<div class="post-head"><div class="avatar">Y</div><div><strong>Campus member</strong><span class="muted tiny">Just now · Demo post</span></div></div>';let p=document.createElement('p');p.className='post-text';p.textContent=v;a.append(p);let acts=document.createElement('div');acts.className='post-actions';acts.innerHTML='<button class="action" onclick="like(this)">♡ Like</button><button class="action" onclick="commentPost()">💬 Comment</button><button class="action" onclick="sharePost()">↗ Share</button>';a.append(acts);document.getElementById('feed').prepend(a);t.value=''}
