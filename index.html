@@ -10,7 +10,7 @@
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0%,#242052 0,transparent 32%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,Segoe UI,Arial,sans-serif}
 button,input,textarea,select{font:inherit}button{cursor:pointer}.shell{max-width:1200px;margin:auto;padding:0 20px}
 header{position:sticky;top:0;z-index:10;background:#0b1020eF;backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
-.top{height:72px;display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{display:flex;align-items:center;gap:11px;font-size:20px;font-weight:850;letter-spacing:-.5px}.logo{display:grid;place-items:center;width:39px;height:39px;border-radius:13px;background:linear-gradient(135deg,var(--purple),var(--cyan));color:white;font-weight:900}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:1.7px;text-transform:uppercase;margin-top:-3px}
+.top{height:72px;display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{display:flex;align-items:center;gap:11px;font-size:20px;font-weight:850;letter-spacing:-.5px}.logo{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;overflow:hidden;background:#050d23;flex-shrink:0}.logo img{display:block;width:100%;height:100%;object-fit:cover}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:1.7px;text-transform:uppercase;margin-top:-3px}
 .top-actions{display:flex;align-items:center;gap:10px}.pill,.btn{border:1px solid var(--line);border-radius:12px;padding:9px 14px;color:var(--text);background:var(--panel)}.btn.primary{border:0;background:linear-gradient(100deg,var(--purple),#6366f1);font-weight:750}.avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#303a60;font-weight:800}
 .layout{display:grid;grid-template-columns:220px minmax(0,1fr) 260px;gap:22px;padding-top:24px;padding-bottom:50px}
 nav,.card,.right-card{background:linear-gradient(160deg,#171f36,#11182b);border:1px solid var(--line);border-radius:18px}
@@ -27,7 +27,7 @@ footer{border-top:1px solid var(--line);padding:20px 0;color:#8490ad;font-size:1
 </head>
 <body>
 <header><div class="shell top">
-  <div class="brand"><div class="logo">M</div><div>CampusMoja<small>ONE CAMPUS · ONE COMMUNITY</small></div></div>
+  <div class="brand"><div class="logo"><img src="./CampusMoja-icon.png" alt="CampusMoja logo"></div><div>CampusMoja<small>ONE CAMPUS · ONE COMMUNITY</small></div></div>
   <div class="top-actions"><span class="pill">📍 MMUST · Kakamega</span><button class="btn" id="authHeaderButton" onclick="showView('profile')">Sign in</button><div class="avatar" id="headerAvatar">G</div></div>
 </div></header>
 <div class="shell layout">
