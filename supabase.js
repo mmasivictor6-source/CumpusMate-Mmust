@@ -50,6 +50,23 @@ function showAuthState(user) {
   const displayName = user?.user_metadata?.display_name || user?.email || 'Student';
   if (headerAvatar) headerAvatar.textContent = initials(displayName);
   if ($('signedInEmail')) $('signedInEmail').textContent = user?.email || '';
+  if (!user) {
+    document.body.classList.remove('community-ready');
+    document.body.classList.remove('auth-only');
+  }
+}
+
+function updateCampusAccessView() {
+  const allowed = !!currentUser && (isAdmin() || applicationStatus === 'approved');
+  if (allowed) {
+    document.body.classList.remove('auth-only');
+    document.body.classList.add('community-ready');
+    if (!$('home')?.classList.contains('active')) showView('home');
+  } else {
+    document.body.classList.remove('community-ready');
+    document.body.classList.add('auth-only');
+    showView('profile');
+  }
 }
 
 async function loadProfile() {
@@ -202,6 +219,7 @@ async function loadRoleAndApplication() {
     const statusBox = $('studentApplicationStatus');
     if (statusBox) { statusBox.hidden = false; statusBox.textContent = '🛡️ CampusMoja administrator account.'; }
     await loadAdminDashboard();
+    updateCampusAccessView();
     return;
   }
 
@@ -226,6 +244,7 @@ async function loadRoleAndApplication() {
     };
     statusBox.textContent = messages[applicationStatus] || 'No student application was found for this account. Sign out and contact the CampusMoja admin for help.';
   }
+  updateCampusAccessView();
 }
 
 async function ensureStudentApplicationFromMetadata() {
@@ -750,7 +769,7 @@ function bindUI() {
     if (error) return setMessage('authMessage', error.message, true);
     if (activeChatChannel) { await supabase.removeChannel(activeChatChannel); activeChatChannel = null; }
     activeConversationId = null;
-    showAuthState(null); profileCache = null; currentRole = null; applicationStatus = null; if ($('adminNavItem')) $('adminNavItem').hidden = true; if ($('studentApplicationStatus')) $('studentApplicationStatus').hidden = true; await loadFeed();
+    showAuthState(null); profileCache = null; currentRole = null; applicationStatus = null; if ($('adminNavItem')) $('adminNavItem').hidden = true; if ($('studentApplicationStatus')) $('studentApplicationStatus').hidden = true; document.body.classList.remove('community-ready','auth-only');
     setMessage('authMessage', 'You have signed out.');
   });
   $('saveProfileButton')?.addEventListener('click', saveProfile);
@@ -856,7 +875,7 @@ async function init() {
   bindUI();
   const { data: { session } } = await supabase.auth.getSession();
   showAuthState(session?.user || null);
-  if (session?.user) await afterLogin(); else await loadFeed();
+  if (session?.user) await afterLogin(); else { document.body.classList.remove('community-ready','auth-only'); }
   supabase.auth.onAuthStateChange((event, sessionNow) => {
     const user = sessionNow?.user || null;
     showAuthState(user);
@@ -874,7 +893,7 @@ async function init() {
       if (activeChatChannel) { supabase.removeChannel(activeChatChannel); activeChatChannel = null; }
       if (messageNotificationChannel) { supabase.removeChannel(messageNotificationChannel); messageNotificationChannel = null; }
       if ($('unreadMessageBadge')) $('unreadMessageBadge').hidden = true;
-      activeConversationId = null; profileCache = null; currentRole = null; applicationStatus = null; if ($('adminNavItem')) $('adminNavItem').hidden = true; if ($('studentApplicationStatus')) $('studentApplicationStatus').hidden = true; loadFeed();
+      activeConversationId = null; profileCache = null; currentRole = null; applicationStatus = null; document.body.classList.remove('community-ready','auth-only'); if ($('adminNavItem')) $('adminNavItem').hidden = true; if ($('studentApplicationStatus')) $('studentApplicationStatus').hidden = true;
     }
   });
 }
