@@ -38,6 +38,8 @@ body.auth-only #profile{display:block!important}
 
 .leadership-founder{display:flex;align-items:center;gap:14px;padding:17px;border:1px solid #8b6b2d;border-radius:15px;background:linear-gradient(110deg,#302a1b,#171f36)}.leadership-symbol{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:#d6a83f;color:#101426;font-size:26px}.leadership-founder strong{display:block;font-size:16px}.leadership-status{display:inline-block;margin-top:7px;padding:4px 9px;border-radius:20px;font-size:10px;font-weight:800}.leadership-status.occupied{background:#443719;color:#f4d77b}.leadership-connector{text-align:center;color:#d6a83f;font-size:20px;line-height:1.05;padding:8px}.leadership-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.leadership-position{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:15px;border:1px solid var(--line);border-radius:13px;background:#10182b;min-height:145px}.leadership-position>span{font-size:22px}.leadership-position strong{font-size:13px}.leadership-position small{color:var(--muted);font-size:11px;flex:1}.leadership-position b{font-size:10px;letter-spacing:1px;color:#f4d77b;background:#3b301b;border:1px solid #6b5427;padding:4px 8px;border-radius:20px}@media(max-width:600px){.leadership-grid{grid-template-columns:1fr}}
 
+
+.leadership-search-results{display:grid;gap:9px;margin-top:10px}.leadership-candidate,.leadership-holder{display:flex;align-items:center;gap:11px;padding:11px;border:1px solid var(--line);border-radius:12px;background:#10182b}.leadership-candidate img,.leadership-holder img{width:42px;height:42px;border-radius:50%;object-fit:cover}.leadership-candidate .person,.leadership-holder .person{flex:1;min-width:0}.leadership-candidate .person strong,.leadership-holder .person strong{display:block}.leadership-candidate .person small,.leadership-holder .person small{color:var(--muted)}.leadership-candidate button,.leadership-holder button{white-space:nowrap}.leadership-position{min-height:160px}.leadership-position .holder-name{font-size:12px;color:#e8eaf2;font-weight:700}.leadership-position .holder-date{font-size:10px;color:var(--muted)}.leadership-history-row{padding:10px 0;border-bottom:1px solid var(--line);font-size:12px}.leadership-history-row:last-child{border-bottom:0}
 </style>
 </head>
 <body>
@@ -125,23 +127,24 @@ body.auth-only #profile{display:block!important}
   <div class="notice">Manual verification is required. A registration number entered by a student is not proof of enrolment. Do not approve an application until you have checked it independently.</div>
 </section>
 <section id="leadership" class="panel-view">
-  <div class="hero"><div class="eyebrow">CAMPUSMOJA ORGANISATION</div><h1>CampusMoja Administration</h1><p>The leadership structure of the CampusMoja platform. Offices remain vacant until the Founder appoints suitable members.</p></div>
-  <div class="card"><div class="section-head"><h2>🏛️ Administration hierarchy</h2><span class="tag">Appointments pending</span></div>
-    <div class="leadership-founder"><div class="leadership-symbol">👑</div><div><strong>Founder & Super Administrator</strong><div class="muted tiny">Platform ownership, strategy and final administrative authority</div><span class="leadership-status occupied">Reserved for Founder</span></div></div>
+  <div class="hero"><div class="eyebrow">CAMPUSMOJA ORGANISATION</div><h1>CampusMoja Administration</h1><p>Official leadership structure. Appointments are recorded and managed securely by the Founder.</p></div>
+  <div class="card"><div class="section-head"><h2>🏛️ Administration hierarchy</h2><span class="tag" id="leadershipCount">Loading offices…</span></div>
+    <div class="leadership-founder"><div class="leadership-symbol">👑</div><div><strong>Founder & Super Administrator</strong><div class="muted tiny" id="founderName">Permanent platform owner</div><span class="leadership-status occupied">PROTECTED OFFICE</span></div></div>
     <div class="leadership-connector">│<br>▼</div>
-    <div class="leadership-grid">
-      <div class="leadership-position"><span>🧭</span><strong>Deputy Administrator</strong><small>Supports the Founder and coordinates administration</small><b>VACANT</b></div>
-      <div class="leadership-position"><span>⚙️</span><strong>Operations Manager</strong><small>Coordinates day-to-day platform operations</small><b>VACANT</b></div>
-      <div class="leadership-position"><span>🛡️</span><strong>Community & Moderation Lead</strong><small>Guides community standards and moderation</small><b>VACANT</b></div>
-      <div class="leadership-position"><span>🎓</span><strong>Student Verification Lead</strong><small>Coordinates student application review</small><b>VACANT</b></div>
-      <div class="leadership-position"><span>📣</span><strong>Communications & Content Lead</strong><small>Manages announcements, communication and content</small><b>VACANT</b></div>
-      <div class="leadership-position"><span>🤝</span><strong>Partnerships & Advertising Lead</strong><small>Coordinates business relationships and promotions</small><b>VACANT</b></div>
-      <div class="leadership-position"><span>💻</span><strong>Technology & ICT Lead</strong><small>Supports the website, technical systems and improvements</small><b>VACANT</b></div>
-      <div class="leadership-position"><span>💰</span><strong>Finance & Payments Officer</strong><small>Tracks approved income, expenses and payment records</small><b>VACANT</b></div>
-      <div class="leadership-position"><span>💬</span><strong>Student Support Lead</strong><small>Handles user support, feedback and welfare concerns</small><b>VACANT</b></div>
-    </div>
-    <p class="notice">All offices are intentionally unassigned. No members have been appointed. The Founder will make and record appointments when the team is ready.</p>
+    <div id="leadershipRoster" class="leadership-grid"><div class="empty">Loading live appointments…</div></div>
   </div>
+  <div class="card" id="leadershipManageCard" hidden>
+    <div class="section-head"><h2>⚙️ Appointment management</h2><span class="tag">Founder control</span></div>
+    <p class="muted tiny">Search approved CampusMoja students and appoint them to an available office. Appointments are saved directly to Supabase. One student may hold only one office at a time.</p>
+    <label class="form-label" for="leadershipPosition">Office to appoint</label>
+    <select id="leadershipPosition" class="field"><option value="">Choose an office…</option></select>
+    <label class="form-label" for="leadershipStudentSearch">Find an approved student</label>
+    <input id="leadershipStudentSearch" class="field" type="search" maxlength="100" placeholder="Search by name or registration number">
+    <div id="leadershipSearchResults" class="leadership-search-results"><p class="muted tiny">Choose an office, then search for a student.</p></div>
+    <p id="leadershipManageMessage" class="muted tiny" role="status"></p>
+    <div class="notice">Founder protection is enforced in Supabase. Leadership appointments do not add users to user_roles or admin_users.</div>
+  </div>
+  <div class="card" id="leadershipHistoryCard" hidden><div class="section-head"><h2>🗂️ Appointment history</h2><button class="btn" id="refreshLeadershipHistory" type="button">Refresh</button></div><div id="leadershipHistory"><p class="muted tiny">Loading history…</p></div></div>
 </section>
 <section id="studentProfile" class="panel-view">
   <div class="card">
@@ -249,7 +252,7 @@ function showView(id){
   const state=window.campusMateState?.()||{};
   const permitted=!!state.user && (state.applicationStatus==='approved' || ['admin','super_admin'].includes(state.role));
   const isPlatformAdmin=['admin','super_admin'].includes(state.role);
-  if(id==='leadership' && !isPlatformAdmin){openCampusAuth('login');return;}
+  if(id==='leadership' && !permitted){openCampusAuth('login');return;}
   if(!permitted && id!=='profile'){
     if(!state.user){openCampusAuth('login');return;}
     document.body.classList.remove('community-ready');document.body.classList.add('auth-only');id='profile';

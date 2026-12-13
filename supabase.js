@@ -16,6 +16,8 @@ let selectedVideo = null;
 let profileCache = null;
 let currentRole = null;
 let applicationStatus = null;
+let isFounder = false;
+let leadershipSearchTimer = null;
 let activeConversationId = null;
 let activeChatChannel = null;
 let messageNotificationChannel = null;
@@ -210,17 +212,20 @@ async function loadRoleAndApplication() {
     .from('user_roles').select('role').eq('user_id', currentUser.id).maybeSingle();
   if (roleError) console.warn('Could not read CampusMoja role:', roleError.message);
   currentRole = roleRow?.role || null;
+  const founderCheck = await supabase.rpc('campusmoja_is_founder');
+  isFounder = !founderCheck.error && founderCheck.data === true;
 
   const adminNav = $('adminNavItem');
   if (adminNav) adminNav.hidden = !isAdmin();
   const leadershipNav = $('leadershipNavItem');
-  if (leadershipNav) leadershipNav.hidden = !isAdmin();
+  if (leadershipNav) leadershipNav.hidden = !(isAdmin() || applicationStatus === 'approved');
 
   if (isAdmin()) {
     applicationStatus = 'approved';
     const statusBox = $('studentApplicationStatus');
     if (statusBox) { statusBox.hidden = false; statusBox.textContent = '🛡️ CampusMoja administrator account.'; }
     await loadAdminDashboard();
+    if (leadershipNav) leadershipNav.hidden = false;
     updateCampusAccessView();
     return;
   }
@@ -236,6 +241,7 @@ async function loadRoleAndApplication() {
     setMessage('authMessage', 'Your account is signed in, but your application status could not be loaded. Contact the CampusMoja admin.', true);
   }
   applicationStatus = application?.status || null;
+  if (leadershipNav) leadershipNav.hidden = applicationStatus !== 'approved';
   const statusBox = $('studentApplicationStatus');
   if (statusBox) {
     statusBox.hidden = false;
@@ -680,7 +686,99 @@ async function searchStudents() {
   }).join('');
 }
 
+const LEADERSHIP_OFFICES = [
+  ['deputy_administrator','Deputy Administrator','🧭','Supports the Founder and coordinates administration'],
+  ['operations_manager','Operations Manager','⚙️','Coordinates day-to-day platform operations'],
+  ['community_moderation_lead','Community & Moderation Lead','🛡️','Moderates community submissions and confessions'],
+  ['student_verification_lead','Student Verification Lead','🎓','Reviews pending student applications'],
+  ['communications_content_lead','Communications & Content Lead','📣','Reviews community content and announcements'],
+  ['partnerships_advertising_lead','Partnerships & Advertising Lead','🤝','Reviews advertising and partnership requests'],
+  ['technology_ict_lead','Technology & ICT Lead','💻','Coordinates technical support; no access to secrets or ownership'],
+  ['finance_payments_officer','Finance & Payments Officer','💰','Read-only access to payment records'],
+  ['student_support_lead','Student Support Lead','💬','Coordinates student support; no private-message access']
+];
+const officeTitle = key => LEADERSHIP_OFFICES.find(x => x[0] === key)?.[1] || key;
+const safeAvatar = (url, name) => escapeHtml(url || fallbackAvatar(name));
+
+async function loadLeadershipPage() {
+  if (!currentUser || !(isAdmin() || applicationStatus === 'approved')) return;
+  const roster = $('leadershipRoster');
+  if (roster) roster.innerHTML = '<p class="muted tiny">Loading live appointments…</p>';
+  const { data, error } = await supabase.rpc('campusmoja_list_leadership');
+  if (error) {
+    if (roster) roster.innerHTML = `<p class="muted tiny">Could not load leadership: ${escapeHtml(error.message)}. Run the leadership SQL migration first.</p>`;
+    return;
+  }
+  const rows = data || [];
+  const byPosition = new Map(rows.map(x => [x.position_key, x]));
+  if (roster) roster.innerHTML = LEADERSHIP_OFFICES.map(([key,title,icon,description]) => {
+    const holder = byPosition.get(key);
+    return `<div class="leadership-position"><span>${icon}</span><strong>${escapeHtml(title)}</strong><small>${escapeHtml(description)}</small>${holder ? `<div class="leadership-holder"><img src="${safeAvatar(holder.avatar_url,holder.full_name)}" alt=""><div class="person"><strong>${escapeHtml(holder.full_name || 'Appointed student')}</strong><small>Appointed ${escapeHtml(formatDate(holder.appointed_at))}</small></div>${isFounder ? `<button class="btn" type="button" data-remove-office="${key}">Remove</button>` : ''}</div>` : '<b>VACANT</b>'}</div>`;
+  }).join('');
+  if ($('leadershipCount')) $('leadershipCount').textContent = `${rows.length} of 9 offices filled`;
+  if ($('leadershipManageCard')) $('leadershipManageCard').hidden = !isFounder;
+  if ($('leadershipHistoryCard')) $('leadershipHistoryCard').hidden = !isFounder;
+  const select = $('leadershipPosition');
+  if (select && !select.dataset.ready) {
+    select.innerHTML = '<option value="">Choose an office…</option>' + LEADERSHIP_OFFICES.map(([key,title]) => `<option value="${key}">${escapeHtml(title)}</option>`).join('');
+    select.dataset.ready = '1';
+  }
+  if (isFounder) await loadLeadershipHistory();
+}
+
+async function searchLeadershipStudents() {
+  const query = $('leadershipStudentSearch')?.value.trim() || '';
+  const position = $('leadershipPosition')?.value || '';
+  const box = $('leadershipSearchResults');
+  if (!box) return;
+  if (!position) { box.innerHTML = '<p class="muted tiny">Choose an office first.</p>'; return; }
+  if (query.length < 2) { box.innerHTML = '<p class="muted tiny">Enter at least two characters to search approved students.</p>'; return; }
+  box.innerHTML = '<p class="muted tiny">Searching approved students…</p>';
+  const { data, error } = await supabase.rpc('campusmoja_search_approved_students', { p_query: query });
+  if (error) { box.innerHTML = `<p class="muted tiny">Search failed: ${escapeHtml(error.message)}</p>`; return; }
+  if (!data?.length) { box.innerHTML = '<p class="muted tiny">No matching approved students found.</p>'; return; }
+  box.innerHTML = data.map(student => `<div class="leadership-candidate"><img src="${safeAvatar(student.avatar_url,student.full_name)}" alt=""><div class="person"><strong>${escapeHtml(student.full_name || 'Student')}</strong><small>${escapeHtml(student.registration_number || '')} · ${escapeHtml(student.course || '')}</small></div><button class="btn primary" type="button" data-appoint-user="${escapeHtml(student.user_id)}">Appoint</button></div>`).join('');
+}
+
+async function appointLeadershipStudent(userId) {
+  const position = $('leadershipPosition')?.value;
+  if (!position || !userId || !isFounder) return;
+  const button = document.querySelector(`[data-appoint-user="${CSS.escape(userId)}"]`);
+  if (button) button.disabled = true;
+  setMessage('leadershipManageMessage', 'Saving appointment…');
+  const { error } = await supabase.rpc('campusmoja_appoint_leader', { p_position_key: position, p_user_id: userId });
+  if (error) { setMessage('leadershipManageMessage', error.message, true); if (button) button.disabled = false; return; }
+  setMessage('leadershipManageMessage', `${officeTitle(position)} appointment saved successfully.`);
+  $('leadershipStudentSearch').value = '';
+  $('leadershipSearchResults').innerHTML = '<p class="muted tiny">Appointment saved. Search again to appoint another student.</p>';
+  await loadLeadershipPage();
+}
+
+async function removeLeadershipStudent(position) {
+  if (!isFounder || !position) return;
+  if (!confirm(`Remove the current ${officeTitle(position)} appointment? The appointment will remain in the history.`)) return;
+  const { error } = await supabase.rpc('campusmoja_remove_leader', { p_position_key: position });
+  if (error) { setMessage('leadershipManageMessage', error.message, true); return; }
+  setMessage('leadershipManageMessage', `${officeTitle(position)} is now vacant.`);
+  await loadLeadershipPage();
+}
+
+async function loadLeadershipHistory() {
+  if (!isFounder) return;
+  const box = $('leadershipHistory');
+  if (!box) return;
+  const { data, error } = await supabase.rpc('campusmoja_leadership_history');
+  if (error) { box.innerHTML = `<p class="muted tiny">Could not load history: ${escapeHtml(error.message)}</p>`; return; }
+  box.innerHTML = data?.length ? data.map(row => `<div class="leadership-history-row"><strong>${escapeHtml(officeTitle(row.position_key))}</strong> — ${escapeHtml(row.full_name || 'Student')}<br><span class="muted">Appointed ${escapeHtml(formatDate(row.appointed_at))}${row.ended_at ? ` · Ended ${escapeHtml(formatDate(row.ended_at))}` : ' · Current appointment'}</span></div>`).join('') : '<p class="muted tiny">No appointment history yet.</p>';
+}
+
 function bindUI() {
+  window.addEventListener('campusmojaview', event => { if (event.detail === 'leadership') loadLeadershipPage(); });
+  $('leadershipPosition')?.addEventListener('change', () => { if ($('leadershipStudentSearch')) $('leadershipStudentSearch').value = ''; if ($('leadershipSearchResults')) $('leadershipSearchResults').innerHTML = '<p class="muted tiny">Search for an approved student.</p>'; });
+  $('leadershipStudentSearch')?.addEventListener('input', () => { clearTimeout(leadershipSearchTimer); leadershipSearchTimer = setTimeout(searchLeadershipStudents, 300); });
+  $('leadershipSearchResults')?.addEventListener('click', event => { const btn = event.target.closest('[data-appoint-user]'); if (btn) appointLeadershipStudent(btn.dataset.appointUser); });
+  $('leadershipRoster')?.addEventListener('click', event => { const btn = event.target.closest('[data-remove-office]'); if (btn) removeLeadershipStudent(btn.dataset.removeOffice); });
+  $('refreshLeadershipHistory')?.addEventListener('click', loadLeadershipHistory);
   $('showForgotPassword')?.addEventListener('click', () => {
     $('loginForm').hidden = true;
     $('passwordResetForm').hidden = false;
@@ -771,7 +869,7 @@ function bindUI() {
     if (error) return setMessage('authMessage', error.message, true);
     if (activeChatChannel) { await supabase.removeChannel(activeChatChannel); activeChatChannel = null; }
     activeConversationId = null;
-    showAuthState(null); profileCache = null; currentRole = null; applicationStatus = null; if ($('adminNavItem')) $('adminNavItem').hidden = true; if ($('leadershipNavItem')) $('leadershipNavItem').hidden = true; if ($('studentApplicationStatus')) $('studentApplicationStatus').hidden = true; document.body.classList.remove('community-ready','auth-only');
+    showAuthState(null); profileCache = null; currentRole = null; applicationStatus = null; isFounder = false; if ($('adminNavItem')) $('adminNavItem').hidden = true; if ($('leadershipNavItem')) $('leadershipNavItem').hidden = true; if ($('studentApplicationStatus')) $('studentApplicationStatus').hidden = true; document.body.classList.remove('community-ready','auth-only');
     setMessage('authMessage', 'You have signed out.');
   });
   $('saveProfileButton')?.addEventListener('click', saveProfile);
@@ -895,7 +993,7 @@ async function init() {
       if (activeChatChannel) { supabase.removeChannel(activeChatChannel); activeChatChannel = null; }
       if (messageNotificationChannel) { supabase.removeChannel(messageNotificationChannel); messageNotificationChannel = null; }
       if ($('unreadMessageBadge')) $('unreadMessageBadge').hidden = true;
-      activeConversationId = null; profileCache = null; currentRole = null; applicationStatus = null; document.body.classList.remove('community-ready','auth-only'); if ($('adminNavItem')) $('adminNavItem').hidden = true; if ($('leadershipNavItem')) $('leadershipNavItem').hidden = true; if ($('studentApplicationStatus')) $('studentApplicationStatus').hidden = true;
+      activeConversationId = null; profileCache = null; currentRole = null; applicationStatus = null; isFounder = false; document.body.classList.remove('community-ready','auth-only'); if ($('adminNavItem')) $('adminNavItem').hidden = true; if ($('leadershipNavItem')) $('leadershipNavItem').hidden = true; if ($('studentApplicationStatus')) $('studentApplicationStatus').hidden = true;
     }
   });
 }
