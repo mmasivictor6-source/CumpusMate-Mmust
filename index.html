@@ -40,11 +40,73 @@ body.auth-only #profile{display:block!important}
 
 
 .leadership-search-results{display:grid;gap:9px;margin-top:10px}.leadership-candidate,.leadership-holder{display:flex;align-items:center;gap:11px;padding:11px;border:1px solid var(--line);border-radius:12px;background:#10182b}.leadership-candidate img,.leadership-holder img{width:42px;height:42px;border-radius:50%;object-fit:cover}.leadership-candidate .person,.leadership-holder .person{flex:1;min-width:0}.leadership-candidate .person strong,.leadership-holder .person strong{display:block}.leadership-candidate .person small,.leadership-holder .person small{color:var(--muted)}.leadership-candidate button,.leadership-holder button{white-space:nowrap}.leadership-position{min-height:160px}.leadership-position .holder-name{font-size:12px;color:#e8eaf2;font-weight:700}.leadership-position .holder-date{font-size:10px;color:var(--muted)}.leadership-history-row{padding:10px 0;border-bottom:1px solid var(--line);font-size:12px}.leadership-history-row:last-child{border-bottom:0}
+
+/* Mobile-first navigation and layout refinements */
+.mobile-menu-toggle{display:none;align-items:center;justify-content:center;gap:7px;font-weight:750}
+@media(max-width:680px){
+  .shell{padding-left:10px;padding-right:10px}
+  .top{height:62px;gap:8px;justify-content:flex-start}
+  .brand{font-size:16px;gap:8px;min-width:0;flex:1}
+  .brand .logo{width:38px;height:38px;border-radius:10px}
+  .brand small{font-size:8px;letter-spacing:1px;white-space:nowrap}
+  .mobile-menu-toggle{display:inline-flex;flex:0 0 auto;padding:9px 11px;min-height:42px}
+  .top-actions{gap:6px;flex:0 0 auto}
+  .top-actions .pill{display:none}
+  .top-actions #authHeaderButton{padding:8px 9px;font-size:12px}
+  .top-actions .avatar{width:32px;height:32px}
+  .layout{display:block;padding:12px 0 30px}
+  .layout>nav{display:none;position:fixed;inset:62px 0 0;width:100%;height:calc(100dvh - 62px);max-height:calc(100dvh - 62px);overflow-y:auto;overscroll-behavior:contain;z-index:40;border-radius:0;border-left:0;border-right:0;border-bottom:0;padding:14px 14px 28px;margin:0;background:#0b1020;box-shadow:0 18px 40px #0009}
+  body.mobile-menu-open{overflow:hidden}
+  body.mobile-menu-open .layout>nav{display:block}
+  .nav-label{display:block;padding:12px 10px 6px}
+  .nav-item{display:flex;width:100%;min-height:48px;padding:12px;font-size:15px;white-space:normal;margin:3px 0}
+  .nav-item .ico{width:24px;flex:0 0 24px}
+  .nav-item span:last-child{display:inline;overflow-wrap:anywhere}
+  main{width:100%;min-width:0}
+  .hero{padding:18px 16px;border-radius:15px;margin-bottom:12px}
+  .hero h1{font-size:clamp(25px,7vw,32px);overflow-wrap:anywhere}
+  .hero p{font-size:13px}
+  .card{padding:13px;margin-bottom:12px;border-radius:15px;min-width:0}
+  .section-head{align-items:flex-start;flex-wrap:wrap}
+  .section-head h2{font-size:16px;line-height:1.35}
+  .section-head .btn{max-width:100%}
+  .leadership-founder{align-items:flex-start;padding:13px;gap:10px}
+  .leadership-symbol{width:44px;height:44px;flex:0 0 44px;font-size:22px}
+  .leadership-founder>div:last-child{min-width:0;overflow-wrap:anywhere}
+  .leadership-founder strong{font-size:14px;line-height:1.35}
+  .leadership-grid{grid-template-columns:minmax(0,1fr);gap:9px}
+  .leadership-position{width:100%;min-width:0;min-height:0;padding:13px;overflow-wrap:anywhere}
+  .leadership-position strong,.leadership-position small{overflow-wrap:anywhere}
+  .leadership-position b{max-width:100%;white-space:normal;letter-spacing:.5px}
+  .leadership-search-results{min-width:0}
+  .leadership-candidate,.leadership-holder{align-items:flex-start;flex-wrap:wrap;min-width:0;padding:10px}
+  .leadership-candidate img,.leadership-holder img{width:40px;height:40px;flex:0 0 40px}
+  .leadership-candidate .person,.leadership-holder .person{flex:1 1 calc(100% - 60px);min-width:0;overflow-wrap:anywhere}
+  .leadership-candidate button,.leadership-holder button{width:100%;white-space:normal;min-height:42px}
+  #leadershipPosition,#leadershipStudentSearch{font-size:16px;min-height:46px}
+  #leadershipManageCard .notice{line-height:1.5;overflow-wrap:anywhere}
+  .leadership-history-row{font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+  .composer,.comment-form,.chat-compose{flex-wrap:wrap}
+  .composer textarea,.comment-form input,.chat-compose textarea{min-width:0;width:100%}
+  .media-tools label{max-width:100%;flex-wrap:wrap}
+  .media-tools input{max-width:100%;width:100%}
+  .feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .right{display:none}
+}
+@media(max-width:380px){
+  .brand{font-size:14px}
+  .brand small{font-size:7px;letter-spacing:.7px}
+  .mobile-menu-toggle{padding:8px 9px;font-size:13px}
+  .top-actions #authHeaderButton{font-size:11px;padding:7px}
+  .feature-grid{grid-template-columns:1fr}
+}
+
 </style>
 </head>
 <body>
 <header><div class="shell top">
   <div class="brand"><div class="logo"><img src="./CampusMoja-icon.png" alt="CampusMoja logo"></div><div>CampusMoja<small>ONE CAMPUS · ONE COMMUNITY</small></div></div>
+  <button class="btn mobile-menu-toggle" id="mobileMenuToggle" type="button" aria-controls="mainNavigation" aria-expanded="false" onclick="toggleMobileMenu()">☰ <span>Menu</span></button>
   <div class="top-actions"><span class="pill">📍 MMUST · Kakamega</span><button class="btn" id="authHeaderButton" onclick="showView('profile')">Sign in</button><div class="avatar" id="headerAvatar">G</div></div>
 </div></header>
 <section id="publicWelcome" aria-label="Welcome to CampusMoja">
@@ -61,7 +123,7 @@ body.auth-only #profile{display:block!important}
   </div>
 </section>
 <div class="shell layout">
-<nav aria-label="Main navigation">
+<nav id="mainNavigation" aria-label="Main navigation">
   <div class="nav-label">Community</div>
   <button class="nav-item active" data-view="home" onclick="showView('home')"><span class="ico">🏠</span><span>Home feed</span></button>
   <button class="nav-item" data-view="confessions" onclick="showView('confessions')"><span class="ico">🤫</span><span>Confessions</span></button>
@@ -248,7 +310,14 @@ function openCampusAuth(mode='login'){
   if(signup&&login){signup.hidden=mode!=='signup';login.hidden=mode!=='login';}
   document.getElementById('authSignedOut')?.scrollIntoView({behavior:'smooth',block:'start'});
 }
+function toggleMobileMenu(force){
+  const shouldOpen=typeof force==='boolean'?force:!document.body.classList.contains('mobile-menu-open');
+  document.body.classList.toggle('mobile-menu-open',shouldOpen);
+  const button=document.getElementById('mobileMenuToggle');
+  if(button){button.setAttribute('aria-expanded',String(shouldOpen));button.innerHTML=shouldOpen?'✕ <span>Close</span>':'☰ <span>Menu</span>';}
+}
 function showView(id){
+  toggleMobileMenu(false);
   const state=window.campusMateState?.()||{};
   const permitted=!!state.user && (state.applicationStatus==='approved' || ['admin','super_admin'].includes(state.role));
   const isPlatformAdmin=['admin','super_admin'].includes(state.role);
@@ -264,6 +333,7 @@ function showView(id){
   document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.view===id));
   window.scrollTo({top:0,behavior:'smooth'});
 }
+document.addEventListener('keydown',event=>{if(event.key==='Escape')toggleMobileMenu(false);});
 </script>
 <script type="module" src="./supabase.js"></script>
 <script type="module" src="./campusmoja.js"></script>
