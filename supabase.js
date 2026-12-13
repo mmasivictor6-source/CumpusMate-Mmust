@@ -213,6 +213,8 @@ async function loadRoleAndApplication() {
 
   const adminNav = $('adminNavItem');
   if (adminNav) adminNav.hidden = !isAdmin();
+  const leadershipNav = $('leadershipNavItem');
+  if (leadershipNav) leadershipNav.hidden = !isAdmin();
 
   if (isAdmin()) {
     applicationStatus = 'approved';
@@ -769,7 +771,7 @@ function bindUI() {
     if (error) return setMessage('authMessage', error.message, true);
     if (activeChatChannel) { await supabase.removeChannel(activeChatChannel); activeChatChannel = null; }
     activeConversationId = null;
-    showAuthState(null); profileCache = null; currentRole = null; applicationStatus = null; if ($('adminNavItem')) $('adminNavItem').hidden = true; if ($('studentApplicationStatus')) $('studentApplicationStatus').hidden = true; document.body.classList.remove('community-ready','auth-only');
+    showAuthState(null); profileCache = null; currentRole = null; applicationStatus = null; if ($('adminNavItem')) $('adminNavItem').hidden = true; if ($('leadershipNavItem')) $('leadershipNavItem').hidden = true; if ($('studentApplicationStatus')) $('studentApplicationStatus').hidden = true; document.body.classList.remove('community-ready','auth-only');
     setMessage('authMessage', 'You have signed out.');
   });
   $('saveProfileButton')?.addEventListener('click', saveProfile);
@@ -893,7 +895,7 @@ async function init() {
       if (activeChatChannel) { supabase.removeChannel(activeChatChannel); activeChatChannel = null; }
       if (messageNotificationChannel) { supabase.removeChannel(messageNotificationChannel); messageNotificationChannel = null; }
       if ($('unreadMessageBadge')) $('unreadMessageBadge').hidden = true;
-      activeConversationId = null; profileCache = null; currentRole = null; applicationStatus = null; document.body.classList.remove('community-ready','auth-only'); if ($('adminNavItem')) $('adminNavItem').hidden = true; if ($('studentApplicationStatus')) $('studentApplicationStatus').hidden = true;
+      activeConversationId = null; profileCache = null; currentRole = null; applicationStatus = null; document.body.classList.remove('community-ready','auth-only'); if ($('adminNavItem')) $('adminNavItem').hidden = true; if ($('leadershipNavItem')) $('leadershipNavItem').hidden = true; if ($('studentApplicationStatus')) $('studentApplicationStatus').hidden = true;
     }
   });
 }
