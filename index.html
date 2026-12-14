@@ -224,6 +224,31 @@ body.auth-only #profile{display:block!important}
     <div class="notice">Founder protection is enforced in Supabase. Leadership appointments do not add users to user_roles or admin_users.</div>
   </div>
   <div class="card" id="leadershipHistoryCard" hidden><div class="section-head"><h2>🗂️ Appointment history</h2><button class="btn" id="refreshLeadershipHistory" type="button">Refresh</button></div><div id="leadershipHistory"><p class="muted tiny">Loading history…</p></div></div>
+  <div class="card" id="officialNoticeAdminCard" hidden>
+    <div class="section-head"><h2>📢 Official communications & discipline</h2><span class="tag">Founder control</span></div>
+    <p class="muted tiny">Send an official announcement to all verified students, a targeted course notice, or a private warning to one student. Every delivery is recorded.</p>
+    <div class="notice"><strong>Leader permissions</strong><p class="muted tiny">Appointed leaders cannot send notices unless you explicitly grant permission here. You choose which audiences each leader may contact.</p>
+      <form id="leaderNoticePermissionForm" class="stack-form">
+        <label class="form-label" for="noticePermissionLeader">Appointed leader</label><select id="noticePermissionLeader" class="field" required><option value="">Choose a leader…</option></select>
+        <label class="form-label" for="noticePermissionAudiences">Allowed audiences (hold Ctrl to select more than one)</label><select id="noticePermissionAudiences" class="field" multiple size="3"><option value="individual">One student</option><option value="course">Course / department</option><option value="all">All verified students</option></select>
+        <button class="btn" type="submit">Save leader communication permission</button><p id="leaderNoticePermissionStatus" class="muted tiny" role="status"></p>
+      </form>
+    </div>
+    <form id="officialNoticeForm" class="stack-form">
+      <label class="form-label" for="officialNoticeType">Notice type</label>
+      <select id="officialNoticeType" class="field"><option value="announcement">Official announcement</option><option value="warning">Disciplinary warning</option></select>
+      <label class="form-label" for="officialNoticeAudience">Audience</label>
+      <select id="officialNoticeAudience" class="field"><option value="all">All verified students</option><option value="individual">One student (private)</option><option value="course">Specific course / department</option></select>
+      <div id="officialNoticeStudentPicker" hidden><label class="form-label" for="officialNoticeStudentSearch">Find the student to warn</label><input id="officialNoticeStudentSearch" class="field" maxlength="100" placeholder="Search name or registration number"><div id="officialNoticeStudentResults"></div></div>
+      <div id="officialNoticeCoursePicker" hidden><label class="form-label" for="officialNoticeTarget">Exact course / department name</label><input id="officialNoticeTarget" class="field" maxlength="160" placeholder="Enter course name exactly"></div>
+      <input id="officialNoticeTargetId" type="hidden">
+      <label class="form-label" for="officialNoticeTitle">Subject</label><input id="officialNoticeTitle" class="field" maxlength="140" required>
+      <label class="form-label" for="officialNoticeBody">Message</label><textarea id="officialNoticeBody" class="field" rows="4" maxlength="5000" required></textarea>
+      <button class="btn primary" type="submit">Send official notice</button>
+      <p id="officialNoticeStatus" class="muted tiny" role="status"></p>
+    </form>
+    <div class="section-head"><h3>Recent notices</h3><button class="btn" id="refreshOfficialNotices" type="button">Refresh</button></div><div id="officialNoticeHistory"></div><div class="section-head"><h3>Student replies</h3><button class="btn" id="refreshOfficialNoticeReplies" type="button">Refresh replies</button></div><div id="officialNoticeReplies"></div>
+  </div>
 </section>
 <section id="studentProfile" class="panel-view">
   <div class="card">
@@ -235,6 +260,7 @@ body.auth-only #profile{display:block!important}
   <div class="card">
     <div class="section-head"><div><div class="eyebrow">YOUR PRIVATE CONVERSATIONS</div><h2>💬 Inbox</h2></div><button class="btn" type="button" onclick="loadInbox()">Refresh</button></div>
     <p class="muted tiny">Only you and the other participant can read a conversation. Private messages are not public feed posts.</p>
+    <div class="card" style="margin:12px 0"><div class="section-head"><h3>📢 Official notices & warnings</h3><button class="btn" id="refreshMyOfficialNotices" type="button">Refresh</button></div><div id="myOfficialNotices"><p class="muted tiny">Your official notices will appear here.</p></div></div>
     <label class="form-label" for="studentSearchInput">Find an approved student</label>
     <input id="studentSearchInput" class="field" type="search" maxlength="60" placeholder="Search student name or course">
     <div id="studentSearchResults" class="search-results"></div>
@@ -338,7 +364,8 @@ function showView(id){
   const state=window.campusMateState?.()||{};
   const permitted=!!state.user && (state.applicationStatus==='approved' || ['admin','super_admin'].includes(state.role));
   const isPlatformAdmin=['admin','super_admin'].includes(state.role);
-  if(id==='leadership' && !permitted){openCampusAuth('login');return;}
+  if(id==='admin' && !isPlatformAdmin){id='home';}
+  if(id==='leadership' && !(isPlatformAdmin || state.leadershipAccess===true)){id=permitted?'home':'profile';}
   if(!permitted && id!=='profile'){
     if(!state.user){openCampusAuth('login');return;}
     document.body.classList.remove('community-ready');document.body.classList.add('auth-only');id='profile';

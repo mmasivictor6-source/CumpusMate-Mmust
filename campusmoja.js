@@ -100,8 +100,9 @@
     }catch(e){target.innerHTML=`<div class="empty">Could not load moderation queue: ${esc(e.message)}</div>`;}
   }
   async function moderate(table,id,status,attribute){
-    if(!admin())return alert('Admin access required.');
-    const {error}=await db.from(table).update({status}).eq('id',id);
+    const permission=table==='campusmoj_confessions'?'campusmoja_moderate_confession':'campusmoja_moderate_content';
+    const args=table==='campusmoj_confessions'?{p_confession_id:id,p_status:status}:{p_content_id:id,p_status:status};
+    const {error}=await db.rpc(permission,args);
     if(error){alert(error.message);return;}
     await loadAdminQueue();
     // Refresh visible public modules after approval/rejection.
