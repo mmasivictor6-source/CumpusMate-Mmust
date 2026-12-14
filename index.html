@@ -14,9 +14,7 @@ header{position:sticky;top:0;z-index:10;background:#0b1020eF;backdrop-filter:blu
 .top-actions{display:flex;align-items:center;gap:10px}.pill,.btn{border:1px solid var(--line);border-radius:12px;padding:9px 14px;color:var(--text);background:var(--panel)}.btn.primary{border:0;background:linear-gradient(100deg,var(--purple),#6366f1);font-weight:750}.avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#303a60;font-weight:800}
 .layout{display:grid;grid-template-columns:220px minmax(0,1fr) 260px;gap:22px;padding-top:24px;padding-bottom:50px}
 nav,.card,.right-card{background:linear-gradient(160deg,#171f36,#11182b);border:1px solid var(--line);border-radius:18px}
-nav{padding:13px;height:max-content;position:sticky;top:91px}.nav-label{color:#7783a5;font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;padding:9px 10px}.nav-item{width:100%;border:0;background:transparent;color:#c5cce0;text-align:left;padding:11px 12px;border-radius:11px;display:flex;gap:12px;align-items:center;margin:2px 0}
-/* Role-restricted navigation must stay hidden even though nav-item uses display:flex. */
-#adminNavItem[hidden],#leadershipNavItem[hidden]{display:none!important}.nav-item:hover,.nav-item.active{background:#293052;color:white}.nav-item.active{box-shadow:inset 3px 0 var(--cyan)}.ico{width:21px;text-align:center;font-size:17px}
+nav{padding:13px;height:max-content;position:sticky;top:91px}.nav-label{color:#7783a5;font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;padding:9px 10px}.nav-item{width:100%;border:0;background:transparent;color:#c5cce0;text-align:left;padding:11px 12px;border-radius:11px;display:flex;gap:12px;align-items:center;margin:2px 0}.nav-item:hover,.nav-item.active{background:#293052;color:white}.nav-item.active{box-shadow:inset 3px 0 var(--cyan)}.ico{width:21px;text-align:center;font-size:17px}
 main{min-width:0}.hero{padding:25px;border:1px solid #454071;border-radius:20px;background:linear-gradient(115deg,#17243f,#20334d 75%,#3b3420);position:relative;overflow:hidden;margin-bottom:17px}.hero:after{content:"";position:absolute;width:210px;height:210px;border:1px solid #ffffff20;border-radius:50%;right:-45px;top:-80px;box-shadow:0 0 0 28px #ffffff08,0 0 0 58px #ffffff06}.eyebrow{font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:#f4d77b;font-weight:800}.hero h1{font-size:clamp(27px,4vw,38px);line-height:1.1;margin:9px 0}.hero p{color:#d5d9ee;max-width:520px;margin:0 0 17px}.hero .btn{position:relative;z-index:1}
 .card{padding:17px;margin-bottom:15px}.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}.section-head h2{font-size:17px;margin:0}.muted{color:var(--muted)}.tiny{font-size:12px}.composer{display:flex;gap:11px;align-items:flex-start}.composer textarea{flex:1;min-height:67px;resize:vertical;background:#0e1528;border:1px solid var(--line);border-radius:13px;padding:12px;color:white;outline:none}.composer textarea:focus,input:focus,select:focus{border-color:var(--purple);outline:none}.composer-foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:10px}.feed-post{border-top:1px solid var(--line);padding-top:15px;margin-top:15px}.post-head{display:flex;gap:10px;align-items:center}.post-head strong{display:block}.post-text{margin:13px 0;color:#e5e9f7;white-space:pre-wrap}.post-actions{display:flex;gap:8px;flex-wrap:wrap}.action{border:1px solid var(--line);border-radius:10px;background:#11192d;color:#cbd3e8;padding:7px 10px;font-size:12px}.tag{font-size:10px;color:#c4b5fd;background:#342b60;border-radius:20px;padding:4px 8px;margin-left:5px}
 .media-tools{display:flex;gap:9px;flex-wrap:wrap;margin:10px 0}.media-tools label{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:10px;background:#11192d;color:#dbe3f5;padding:8px 11px;font-size:12px;cursor:pointer}.media-tools input{max-width:210px;color:var(--muted);font-size:11px}.media-hint{font-size:11px;color:var(--muted);margin:5px 0}.media-preview{display:flex;gap:9px;flex-wrap:wrap;margin:10px 0}.media-preview img,.media-preview video{width:120px;height:100px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}.post-media{display:block;max-width:100%;max-height:520px;border-radius:13px;margin:10px 0}.post-media-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.post-media-grid .post-media{width:100%;height:220px;object-fit:cover}.post-author-avatar{width:36px;height:36px;border-radius:50%;object-fit:cover}.profile-editor{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}.profile-picture-row{display:flex;align-items:center;gap:15px;margin:8px 0 16px}.profile-avatar{width:88px;height:88px;border-radius:50%;object-fit:cover;border:2px solid var(--line)}.comment-panel{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#10182b}.comment-list{margin:0 0 10px;max-height:360px;overflow:auto}.comment-item{font-size:12px;padding:8px 0;border-top:1px solid var(--line)}.comment-item:first-child{border-top:0}.comment-load-more{margin-top:10px}.comment-item{font-size:12px;padding:6px 0;border-top:1px solid var(--line)}.comment-form{display:flex;gap:8px;margin-top:9px}.comment-form input{flex:1;min-width:0;background:#0e1528;border:1px solid var(--line);border-radius:9px;padding:9px;color:white}.feed-empty{padding:20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}.right-card{padding:16px;margin-bottom:14px}.right-card h3{font-size:14px;margin:0 0 11px}.quick{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.quick:last-child{border:0}.quick-icon{width:34px;height:34px;border-radius:10px;background:#293052;display:grid;place-items:center}.quick strong{font-size:12px;display:block}.quick span{font-size:11px;color:var(--muted)}.stat{display:flex;justify-content:space-between;padding:7px 0;color:var(--muted);font-size:12px}.stat b{color:white}.feature-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.feature{border:1px solid var(--line);border-radius:14px;padding:14px;background:#10182b;text-align:left;color:white;min-height:100px}.feature:hover{border-color:#8065db;transform:translateY(-1px)}.feature .big{font-size:23px}.feature b{display:block;margin-top:5px}.feature small{color:var(--muted)}
@@ -120,6 +118,8 @@ body.auth-only #profile{display:block!important}
   .feature-grid{grid-template-columns:1fr}
 }
 
+
+#adminNavItem[hidden],#leadershipNavItem[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -209,6 +209,9 @@ body.auth-only #profile{display:block!important}
 </section>
 <section id="leadership" class="panel-view">
   <div class="hero"><div class="eyebrow">CAMPUSMOJA ORGANISATION</div><h1>CampusMoja Administration</h1><p>Official leadership structure. Appointments are recorded and managed securely by the Founder.</p></div>
+  <div class="card" id="leaderResponsibilitiesCard"><div class="section-head"><h2>🧭 Your office & responsibilities</h2><span class="tag">Automatic office permissions</span></div><div id="leaderResponsibilities"><p class="muted tiny">Loading your assigned office…</p></div></div>
+  <div class="card" id="leaderVerificationCard" hidden><div class="section-head"><h2>🎓 Student verification queue</h2></div><div id="leaderVerificationQueue"><p class="muted tiny">This queue is available to the appointed Student Verification Lead.</p></div></div>
+  <div class="card" id="leaderModerationCard" hidden><div class="section-head"><h2>🛡️ Community moderation queue</h2></div><div id="leaderModerationQueue"><p class="muted tiny">This queue is available to appointed moderation and content leaders.</p></div></div>
   <div class="card"><div class="section-head"><h2>🏛️ Administration hierarchy</h2><span class="tag" id="leadershipCount">Loading offices…</span></div>
     <div class="leadership-founder"><div class="leadership-symbol">👑</div><div><strong>Founder & Super Administrator</strong><div class="muted tiny" id="founderName">Permanent platform owner</div><span class="leadership-status occupied">PROTECTED OFFICE</span></div></div>
     <div class="leadership-connector">│<br>▼</div>
@@ -226,31 +229,6 @@ body.auth-only #profile{display:block!important}
     <div class="notice">Founder protection is enforced in Supabase. Leadership appointments do not add users to user_roles or admin_users.</div>
   </div>
   <div class="card" id="leadershipHistoryCard" hidden><div class="section-head"><h2>🗂️ Appointment history</h2><button class="btn" id="refreshLeadershipHistory" type="button">Refresh</button></div><div id="leadershipHistory"><p class="muted tiny">Loading history…</p></div></div>
-  <div class="card" id="officialNoticeAdminCard" hidden>
-    <div class="section-head"><h2>📢 Official communications & discipline</h2><span class="tag">Founder control</span></div>
-    <p class="muted tiny">Send an official announcement to all verified students, a targeted course notice, or a private warning to one student. Every delivery is recorded.</p>
-    <div class="notice"><strong>Leader permissions</strong><p class="muted tiny">Appointed leaders cannot send notices unless you explicitly grant permission here. You choose which audiences each leader may contact.</p>
-      <form id="leaderNoticePermissionForm" class="stack-form">
-        <label class="form-label" for="noticePermissionLeader">Appointed leader</label><select id="noticePermissionLeader" class="field" required><option value="">Choose a leader…</option></select>
-        <label class="form-label" for="noticePermissionAudiences">Allowed audiences (hold Ctrl to select more than one)</label><select id="noticePermissionAudiences" class="field" multiple size="3"><option value="individual">One student</option><option value="course">Course / department</option><option value="all">All verified students</option></select>
-        <button class="btn" type="submit">Save leader communication permission</button><p id="leaderNoticePermissionStatus" class="muted tiny" role="status"></p>
-      </form>
-    </div>
-    <form id="officialNoticeForm" class="stack-form">
-      <label class="form-label" for="officialNoticeType">Notice type</label>
-      <select id="officialNoticeType" class="field"><option value="announcement">Official announcement</option><option value="warning">Disciplinary warning</option></select>
-      <label class="form-label" for="officialNoticeAudience">Audience</label>
-      <select id="officialNoticeAudience" class="field"><option value="all">All verified students</option><option value="individual">One student (private)</option><option value="course">Specific course / department</option></select>
-      <div id="officialNoticeStudentPicker" hidden><label class="form-label" for="officialNoticeStudentSearch">Find the student to warn</label><input id="officialNoticeStudentSearch" class="field" maxlength="100" placeholder="Search name or registration number"><div id="officialNoticeStudentResults"></div></div>
-      <div id="officialNoticeCoursePicker" hidden><label class="form-label" for="officialNoticeTarget">Exact course / department name</label><input id="officialNoticeTarget" class="field" maxlength="160" placeholder="Enter course name exactly"></div>
-      <input id="officialNoticeTargetId" type="hidden">
-      <label class="form-label" for="officialNoticeTitle">Subject</label><input id="officialNoticeTitle" class="field" maxlength="140" required>
-      <label class="form-label" for="officialNoticeBody">Message</label><textarea id="officialNoticeBody" class="field" rows="4" maxlength="5000" required></textarea>
-      <button class="btn primary" type="submit">Send official notice</button>
-      <p id="officialNoticeStatus" class="muted tiny" role="status"></p>
-    </form>
-    <div class="section-head"><h3>Recent notices</h3><button class="btn" id="refreshOfficialNotices" type="button">Refresh</button></div><div id="officialNoticeHistory"></div><div class="section-head"><h3>Student replies</h3><button class="btn" id="refreshOfficialNoticeReplies" type="button">Refresh replies</button></div><div id="officialNoticeReplies"></div>
-  </div>
 </section>
 <section id="studentProfile" class="panel-view">
   <div class="card">
@@ -262,7 +240,6 @@ body.auth-only #profile{display:block!important}
   <div class="card">
     <div class="section-head"><div><div class="eyebrow">YOUR PRIVATE CONVERSATIONS</div><h2>💬 Inbox</h2></div><button class="btn" type="button" onclick="loadInbox()">Refresh</button></div>
     <p class="muted tiny">Only you and the other participant can read a conversation. Private messages are not public feed posts.</p>
-    <div class="card" style="margin:12px 0"><div class="section-head"><h3>📢 Official notices & warnings</h3><button class="btn" id="refreshMyOfficialNotices" type="button">Refresh</button></div><div id="myOfficialNotices"><p class="muted tiny">Your official notices will appear here.</p></div></div>
     <label class="form-label" for="studentSearchInput">Find an approved student</label>
     <input id="studentSearchInput" class="field" type="search" maxlength="60" placeholder="Search student name or course">
     <div id="studentSearchResults" class="search-results"></div>
@@ -365,9 +342,10 @@ function showView(id){
   toggleMobileMenu(false);
   const state=window.campusMateState?.()||{};
   const permitted=!!state.user && (state.applicationStatus==='approved' || ['admin','super_admin'].includes(state.role));
-  const isPlatformAdmin=['admin','super_admin'].includes(state.role);
-  if(id==='admin' && !isPlatformAdmin){id='home';}
-  if(id==='leadership' && !(isPlatformAdmin || state.leadershipAccess===true)){id=permitted?'home':'profile';}
+  const isFounderOrSuperAdmin=state.role==='super_admin';
+  const isLeader=!!state.office?.position_key;
+  if(id==='leadership' && !(isFounderOrSuperAdmin || isLeader)){return;}
+  if(id==='admin' && !isFounderOrSuperAdmin){return;}
   if(!permitted && id!=='profile'){
     if(!state.user){openCampusAuth('login');return;}
     document.body.classList.remove('community-ready');document.body.classList.add('auth-only');id='profile';

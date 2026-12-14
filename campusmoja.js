@@ -7,6 +7,8 @@
   const state = () => window.campusMateState?.() || {};
   const approved = () => !!state().user && (state().applicationStatus === 'approved' || ['admin','super_admin'].includes(state().role));
   const admin = () => ['admin','super_admin'].includes(state().role);
+  const office = () => state().office?.position_key || null;
+  const canModerate = () => admin() || ['community_moderation_lead','communications_content_lead'].includes(office());
   const msg = (id, text, bad=false) => { const el=$(id); if(el){el.textContent=text;el.style.color=bad?'#fca5a5':'#a8b1ca';} };
   const date = value => value ? new Date(value).toLocaleString() : '';
   const statusTag = status => status && status !== 'approved' ? `<span class="tag">${esc(status)}</span>` : '';
@@ -81,31 +83,24 @@
     target.innerHTML=data?.length?data.map(c=>`<article class="feed-post"><p class="post-text">${esc(c.body)}</p><span class="muted tiny">Anonymous · ${esc(date(c.created_at))}</span></article>`).join(''):'<div class="empty">No approved confessions yet.</div>';
   }
   async function loadAdminQueue(){
-    const target=$('adminContentQueue'); if(!target||!admin())return;
+    const target=$('leaderModerationQueue') || $('adminContentQueue'); if(!target||!canModerate())return;
     target.innerHTML='<p class="muted tiny">Loading pending community submissions…</p>';
     try{
-      const [{data:content,error:e1},{data:confessions,error:e2}]=await Promise.all([
-        db.from('campusmoj_content').select('*').eq('status','pending').order('created_at',{ascending:true}).limit(100),
-        db.from('campusmoj_confessions').select('id,body,created_at,author_id').eq('status','pending').order('created_at',{ascending:true}).limit(100)
-      ]);
-      if(e1)throw e1;if(e2)throw e2;
-      const rows=content||[];
-      const cards=rows.map(r=>`<article class="feed-post"><div><strong>${esc(labels[r.kind]||r.kind)}</strong> · ${esc(date(r.created_at))}</div><h3>${esc(r.title)}</h3><p class="post-text">${esc(r.body)}</p><pre class="muted tiny" style="white-space:pre-wrap">${esc(JSON.stringify(r.details||{},null,2))}</pre><div class="post-actions"><button class="action" data-moderate-content="${esc(r.id)}" data-status="approved">Approve</button><button class="action" data-moderate-content="${esc(r.id)}" data-status="rejected">Reject</button></div></article>`).join('');
-      const confessionRows=confessions||[];
-      const authorIds=[...new Set(confessionRows.map(c=>c.author_id))];
-      let authorMap=new Map();
-      if(authorIds.length){const {data:authors}=await db.from('profiles').select('id,display_name').in('id',authorIds);authorMap=new Map((authors||[]).map(a=>[a.id,a.display_name]));}
-      const anon=confessionRows.map(c=>`<article class="feed-post"><strong>Anonymous confession</strong><p class="post-text">${esc(c.body)}</p><span class="muted tiny">Submitted ${esc(date(c.created_at))} · Admin-only submitter: ${esc(authorMap.get(c.author_id)||'Student')} (${esc(c.author_id.slice(0,8))}…)</span><div class="post-actions"><button class="action" data-moderate-confession="${esc(c.id)}" data-status="approved">Approve</button><button class="action" data-moderate-confession="${esc(c.id)}" data-status="rejected">Reject</button></div></article>`).join('');
-      target.innerHTML=(cards+anon)||'<div class="empty">No pending submissions. The community queue is clear.</div>';
+      const {data,error}=await db.rpc('campusmoja_moderation_queue');
+      if(error)throw error;
+      const rows=data||[];
+      const cards=rows.map(r=>`<article class="feed-post"><div><strong>${esc(r.is_confession?'Anonymous confession':(labels[r.item_kind]||r.item_kind))}</strong> · ${esc(date(r.created_at))}</div>${r.title?`<h3>${esc(r.title)}</h3>`:''}<p class="post-text">${esc(r.body||'')}</p>${r.details?`<pre class="muted tiny" style="white-space:pre-wrap">${esc(JSON.stringify(r.details,null,2))}</pre>`:''}<div class="post-actions"><button class="action" data-moderate-content="${esc(r.item_id)}" data-confession="${r.is_confession?'1':'0'}" data-status="approved">Approve</button><button class="action" data-moderate-content="${esc(r.item_id)}" data-confession="${r.is_confession?'1':'0'}" data-status="rejected">Reject</button></div></article>`).join('');
+      target.innerHTML=cards||'<div class="empty">No pending submissions. The community queue is clear.</div>';
     }catch(e){target.innerHTML=`<div class="empty">Could not load moderation queue: ${esc(e.message)}</div>`;}
   }
   async function moderate(table,id,status,attribute){
-    const permission=table==='campusmoj_confessions'?'campusmoja_moderate_confession':'campusmoja_moderate_content';
-    const args=table==='campusmoj_confessions'?{p_confession_id:id,p_status:status}:{p_content_id:id,p_status:status};
-    const {error}=await db.rpc(permission,args);
+    if(!canModerate())return alert('Community moderation permission required.');
+    const confession=attribute==='1';
+    const rpc=confession?'campusmoja_moderate_confession':'campusmoja_moderate_content';
+    const args=confession?{p_confession_id:id,p_status:status}:{p_content_id:id,p_status:status};
+    const {error}=await db.rpc(rpc,args);
     if(error){alert(error.message);return;}
     await loadAdminQueue();
-    // Refresh visible public modules after approval/rejection.
     for(const [kind,target] of [['market','marketList'],['lost_found','lostList'],['event','eventList'],['friend','friendList'],['hustle','hustleList'],['poll','pollList']]) await loadKind(kind,target);
     await loadConfessions();
   }
@@ -140,8 +135,7 @@
     $('adForm')?.addEventListener('submit',async e=>{e.preventDefault();const ok=await formSubmit('ad_request',{title:$('adRequestName').value,body:$('adRequestDetails').value,details:{package:$('adPackage').value,contact:$('adRequestContact').value}},'adRequestResult');if(ok)e.currentTarget.reset();});
     document.addEventListener('click',async e=>{
       const vote=e.target.closest('[data-vote-poll]');if(vote){if(!needLogin())return;vote.disabled=true;try{const {error}=await db.from('campusmoj_poll_votes').insert({content_id:vote.dataset.votePoll,user_id:state().user.id,option_index:Number(vote.dataset.option)});if(error)throw error;const target=vote.closest('.feed-post')?.querySelector(`[data-poll-results="${CSS.escape(vote.dataset.votePoll)}"]`);if(target)await loadPollResults(vote.dataset.votePoll,target);vote.closest('.poll-options')?.querySelectorAll('button').forEach(b=>b.disabled=true);}catch(err){alert(err.message.includes('duplicate')?'You have already voted in this poll.':err.message);vote.disabled=false;}}
-      const c=e.target.closest('[data-moderate-content]');if(c)await moderate('campusmoj_content',c.dataset.moderateContent,c.dataset.status);
-      const confession=e.target.closest('[data-moderate-confession]');if(confession)await moderate('campusmoj_confessions',confession.dataset.moderateConfession,confession.dataset.status);
+      const c=e.target.closest('[data-moderate-content]');if(c)await moderate('campusmoj_content',c.dataset.moderateContent,c.dataset.status,c.dataset.confession);
     });
     document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>loadSection(button.dataset.view)));
     $('adminQueueRefresh')?.addEventListener('click',loadAdminQueue);
@@ -151,7 +145,10 @@
     const active=document.querySelector('.panel-view.active')?.id;
     if(active)loadSection(active);
   });
-  window.addEventListener('campusmojaview',e=>loadSection(e.detail));
+  window.addEventListener('campusmojaview',e=>{
+    loadSection(e.detail);
+    if(e.detail==='leadership' && canModerate()) loadAdminQueue();
+  });
   // Expose only UI callbacks, not database credentials or privileged capabilities.
   window.submitConfession=submitConfession;
 })();
