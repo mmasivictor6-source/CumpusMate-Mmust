@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mmasivictor6-source.github.io/CumpusMate-Mmust/sitemap.xml
