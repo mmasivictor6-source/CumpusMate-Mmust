@@ -217,6 +217,25 @@ body.auth-only #profile{display:block!important}
     <p id="adminMessage" class="muted tiny" role="status">Loading applications…</p>
     <div id="adminApplications"></div>
   </div>
+  <div class="card" id="officialNoticeAdminCard">
+    <div class="section-head"><h2>📣 Official announcements & disciplinary notices</h2><button class="btn" id="refreshOfficialNoticeHistory" type="button">Refresh history</button></div>
+    <p class="muted tiny">Send official announcements or disciplinary warnings to all verified students, a specific course/department, or one student privately.</p>
+    <form id="adminNoticeForm" class="stack-form">
+      <label class="form-label" for="adminNoticeType">Notice type</label><select id="adminNoticeType" class="field"><option value="announcement">Official announcement</option><option value="warning">Disciplinary warning</option></select>
+      <label class="form-label" for="adminNoticeAudience">Recipients</label><select id="adminNoticeAudience" class="field"><option value="all">All verified students</option><option value="course">Specific course / department</option><option value="individual">One student (private)</option></select>
+      <div id="adminNoticeCourseWrap" hidden><label class="form-label" for="adminNoticeCourse">Exact course / department name</label><input id="adminNoticeCourse" class="field" maxlength="160" placeholder="Enter the course name exactly as stored in student applications"></div>
+      <div id="adminNoticeStudentWrap" hidden><label class="form-label" for="adminNoticeStudentSearch">Find verified student</label><input id="adminNoticeStudentSearch" class="field" type="search" maxlength="100" placeholder="Search by name or registration number"><div id="adminNoticeStudentResults" class="search-results"></div><p id="adminNoticeSelectedStudent" class="muted tiny">No student selected.</p><input id="adminNoticeStudentId" type="hidden"></div>
+      <label class="form-label" for="adminNoticeTitle">Subject</label><input id="adminNoticeTitle" class="field" maxlength="140" required placeholder="Notice subject">
+      <label class="form-label" for="adminNoticeBody">Message</label><textarea id="adminNoticeBody" class="field" rows="4" maxlength="5000" required placeholder="Write the official message…"></textarea>
+      <button class="btn primary" type="submit">Send official notice</button><p id="adminNoticeStatus" class="muted tiny" role="status" aria-live="polite"></p>
+    </form>
+    <div class="notice"><strong>Leader communication permissions</strong><p class="muted tiny">Appointed leaders cannot send notices until you grant permission. Select the exact audiences each leader is allowed to contact.</p>
+      <form id="leaderNoticePermissionForm" class="stack-form"><label class="form-label" for="noticePermissionLeader">Appointed leader</label><select id="noticePermissionLeader" class="field" required><option value="">Loading appointed leaders…</option></select>
+      <label class="form-label" for="noticePermissionAudiences">Allowed audiences (Ctrl-click to select multiple)</label><select id="noticePermissionAudiences" class="field" multiple size="3"><option value="individual">One student (private)</option><option value="course">Course / department</option><option value="all">All verified students</option></select>
+      <button class="btn" type="submit">Save leader communication permissions</button><p id="leaderNoticePermissionStatus" class="muted tiny" role="status"></p></form>
+    </div>
+    <div class="section-head" style="margin-top:16px"><h3>Recent official notices</h3></div><div id="officialNoticeHistory"><div class="empty">Notice history will appear here.</div></div>
+  </div>
   <div class="card"><div class="section-head"><h2>🧹 Community moderation</h2><button class="btn" id="adminQueueRefresh" type="button">Refresh queue</button></div><p class="muted tiny">Review marketplace listings, events, polls, student hustles, interest cards, lost-and-found reports, advert requests and anonymous confessions before publication.</p><div id="adminContentQueue"><div class="empty">Pending submissions will appear here.</div></div></div>
   <div class="notice">Manual verification is required. A registration number entered by a student is not proof of enrolment. Do not approve an application until you have checked it independently.</div>
 </section>
@@ -224,6 +243,19 @@ body.auth-only #profile{display:block!important}
   <div class="hero"><div class="eyebrow">CAMPUSMOJA ORGANISATION</div><h1>CampusMoja Administration</h1><p>Official leadership structure. Appointments are recorded and managed securely by the Founder.</p></div>
   <div class="card" id="leaderResponsibilitiesCard"><div class="section-head"><h2>🧭 Your office & responsibilities</h2><span class="tag">Automatic office permissions</span></div><div id="leaderResponsibilities"><p class="muted tiny">Loading your assigned office…</p></div></div>
   <div class="card" id="leaderVerificationCard" hidden><div class="section-head"><h2>🎓 Student verification queue</h2></div><div id="leaderVerificationQueue"><p class="muted tiny">This queue is available to the appointed Student Verification Lead.</p></div></div>
+  <div class="card" id="leaderNoticeComposerCard" hidden>
+    <div class="section-head"><h2>📣 Official communication for your office</h2></div>
+    <p class="muted tiny">Your available recipients are controlled by the Super Admin. The system checks your permissions before every delivery.</p>
+    <form id="leaderNoticeComposer" class="stack-form" hidden>
+      <label class="form-label" for="leaderNoticeType">Notice type</label><select id="leaderNoticeType" class="field"><option value="announcement">Official announcement</option><option value="warning">Disciplinary warning</option></select>
+      <label class="form-label" for="leaderNoticeAudience">Recipients allowed for your office</label><select id="leaderNoticeAudience" class="field"></select>
+      <div id="leaderNoticeCourseWrap" hidden><label class="form-label" for="leaderNoticeCourse">Exact course / department name</label><input id="leaderNoticeCourse" class="field" maxlength="160" placeholder="Enter exact course / department"></div>
+      <div id="leaderNoticeStudentWrap" hidden><label class="form-label" for="leaderNoticeStudentSearch">Find approved student</label><input id="leaderNoticeStudentSearch" class="field" type="search" maxlength="100" placeholder="Search by name or registration number"><div id="leaderNoticeStudentResults" class="search-results"></div><p id="leaderNoticeSelectedStudent" class="muted tiny">No student selected.</p><input id="leaderNoticeStudentId" type="hidden"></div>
+      <label class="form-label" for="leaderNoticeTitle">Subject</label><input id="leaderNoticeTitle" class="field" maxlength="140" required>
+      <label class="form-label" for="leaderNoticeBody">Message</label><textarea id="leaderNoticeBody" class="field" rows="4" maxlength="5000" required></textarea>
+      <button class="btn primary" type="submit">Send notice within my permissions</button>
+    </form><p id="leaderNoticeStatus" class="muted tiny" role="status"></p>
+  </div>
   <div class="card" id="leaderModerationCard" hidden><div class="section-head"><h2>🛡️ Community moderation queue</h2></div><div id="leaderModerationQueue"><p class="muted tiny">This queue is available to appointed moderation and content leaders.</p></div></div>
   <div class="card"><div class="section-head"><h2>🏛️ Administration hierarchy</h2><span class="tag" id="leadershipCount">Loading offices…</span></div>
     <div class="leadership-founder"><div class="leadership-symbol">👑</div><div><strong>Founder & Super Administrator</strong><div class="muted tiny" id="founderName">Permanent platform owner</div><span class="leadership-status occupied">PROTECTED OFFICE</span></div></div>
@@ -250,6 +282,7 @@ body.auth-only #profile{display:block!important}
   </div>
 </section>
 <section id="messages" class="panel-view">
+  <div class="card"><div class="section-head"><div><div class="eyebrow">OFFICIAL CAMPUSMOJA UPDATES</div><h2>📢 Announcements & disciplinary notices</h2></div><button class="btn" id="refreshOfficialNoticeInbox" type="button">Refresh</button></div><p class="muted tiny">Official announcements and private warnings delivered to your verified account.</p><div id="officialNoticeInbox"><div class="empty">Sign in with an approved account to view official notices.</div></div></div>
   <div class="card">
     <div class="section-head"><div><div class="eyebrow">YOUR PRIVATE CONVERSATIONS</div><h2>💬 Inbox</h2></div><button class="btn" type="button" onclick="loadInbox()">Refresh</button></div>
     <p class="muted tiny">Only you and the other participant can read a conversation. Private messages are not public feed posts.</p>
@@ -374,4 +407,5 @@ document.addEventListener('keydown',event=>{if(event.key==='Escape')toggleMobile
 </script>
 <script type="module" src="./supabase.js"></script>
 <script type="module" src="./campusmoja.js"></script>
+<script type="module" src="./campusmoja-notices.js"></script>
 </body></html>
