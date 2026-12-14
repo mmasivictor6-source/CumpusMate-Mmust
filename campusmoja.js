@@ -114,6 +114,66 @@
     try{const result=await insertContent(kind,fields.title,fields.body||'',fields.details||{});if(!result)return;msg(targetMessage,'Submitted successfully. Your post is pending admin review.');return result;}
     catch(e){msg(targetMessage,e.message,true);}
   }
+  const isFounder = () => state().role === 'super_admin';
+
+  function syncNoticeAudienceFields(){
+    const audience=$('officialNoticeAudience')?.value;
+    if($('officialNoticeCourseWrap')) $('officialNoticeCourseWrap').hidden=audience!=='course';
+    if($('officialNoticeStudentWrap')) $('officialNoticeStudentWrap').hidden=audience!=='individual';
+    if(audience!=='individual' && $('officialNoticeStudentId')) $('officialNoticeStudentId').value='';
+    if(audience!=='individual' && $('officialNoticeSelectedStudent')) $('officialNoticeSelectedStudent').textContent='No student selected.';
+  }
+  async function searchNoticeStudents(){
+    const input=$('officialNoticeStudentSearch'), target=$('officialNoticeStudentResults');
+    if(!input||!target||!isFounder())return;
+    const query=input.value.trim();
+    if(query.length<2){target.innerHTML='<div class="muted tiny">Type at least 2 characters to search.</div>';return;}
+    target.innerHTML='<div class="muted tiny">Searching verified students…</div>';
+    const {data,error}=await db.rpc('campusmoja_search_notice_students',{p_query:query});
+    if(error){target.innerHTML=`<div class="empty">${esc(error.message)}</div>`;return;}
+    const rows=data||[];
+    target.innerHTML=rows.length?rows.map(s=>`<button type="button" class="action" data-notice-student-id="${esc(s.user_id)}" data-notice-student-name="${esc(s.full_name)}" data-notice-student-course="${esc(s.course||'')}">${esc(s.full_name)} · ${esc(s.registration_number||'No registration number')} ${s.course?`· ${esc(s.course)}`:''}</button>`).join('<br>'):'<div class="empty">No verified student matched that search.</div>';
+  }
+  async function loadOfficialNoticeHistory(){
+    const target=$('officialNoticeHistory'); if(!target||!isFounder())return;
+    target.innerHTML='<p class="muted tiny">Loading notice history…</p>';
+    const {data,error}=await db.rpc('campusmoja_official_notice_history');
+    if(error){target.innerHTML=`<div class="empty">Could not load notice history: ${esc(error.message)}</div>`;return;}
+    target.innerHTML=(data||[]).length?(data||[]).map(n=>`<article class="feed-post"><div class="post-head"><strong>${esc(n.notice_type==='warning'?'⚠️ Warning':'📣 Announcement')}</strong><span class="muted tiny">${esc(date(n.created_at))}</span></div><h3>${esc(n.title)}</h3><p class="muted tiny">Audience: ${esc(n.audience_type)} · Delivered to ${Number(n.recipient_count)||0} student(s)</p></article>`).join(''):'<div class="empty">No official notices have been sent yet.</div>';
+  }
+  async function sendOfficialNotice(e){
+    e.preventDefault(); if(!isFounder())return msg('officialNoticeStatus','Only the Founder / Super Admin can send official notices.',true);
+    const audience=$('officialNoticeAudience').value;
+    const target=audience==='all'?null:audience==='course'?$('officialNoticeCourse').value.trim():$('officialNoticeStudentId').value;
+    if(audience==='course'&&!target)return msg('officialNoticeStatus','Enter the exact course or department name.',true);
+    if(audience==='individual'&&!target)return msg('officialNoticeStatus','Search for and select a verified student first.',true);
+    const title=$('officialNoticeTitle').value.trim(), body=$('officialNoticeBody').value.trim();
+    if(title.length<2||body.length<2)return msg('officialNoticeStatus','Enter a subject and message.',true);
+    const button=$('sendOfficialNoticeButton'); if(button)button.disabled=true;
+    msg('officialNoticeStatus','Sending securely…');
+    try{
+      const {data,error}=await db.rpc('campusmoja_send_official_notice',{p_type:$('officialNoticeType').value,p_audience:audience,p_target:target,p_title:title,p_body:body});
+      if(error)throw error;
+      $('officialNoticeForm').reset(); $('officialNoticeStudentId').value=''; $('officialNoticeStudentResults').innerHTML=''; $('officialNoticeSelectedStudent').textContent='No student selected.'; syncNoticeAudienceFields();
+      msg('officialNoticeStatus',`Notice sent successfully to ${Number(data?.recipient_count)||0} verified student(s).`);
+      await loadOfficialNoticeHistory();
+    }catch(err){msg('officialNoticeStatus',err.message||'Could not send the notice.',true);}
+    finally{if(button)button.disabled=false;}
+  }
+  async function loadOfficialNoticeInbox(){
+    const target=$('officialNoticeInbox'); if(!target)return;
+    if(!state().user||!approved()){target.innerHTML='<div class="empty">Sign in with an approved student account to view official notices.</div>';return;}
+    target.innerHTML='<p class="muted tiny">Loading official notices…</p>';
+    const {data,error}=await db.rpc('campusmoja_my_official_notices');
+    if(error){target.innerHTML=`<div class="empty">Could not load official notices: ${esc(error.message)}</div>`;return;}
+    const rows=data||[];
+    target.innerHTML=rows.length?rows.map(n=>`<article class="feed-post"><div class="post-head"><strong>${esc(n.notice_type==='warning'?'⚠️ Official warning':'📣 Official announcement')}</strong><span class="muted tiny">${esc(date(n.created_at))}</span></div><h3>${esc(n.title)}</h3><p class="post-text">${esc(n.body)}</p>${n.read_at?'<span class="tag">Read</span>':`<button type="button" class="action" data-notice-read="${esc(n.recipient_id)}">Mark as read</button>`}</article>`).join(''):'<div class="empty">You have no official notices.</div>';
+  }
+  async function markOfficialNoticeRead(id){
+    const {error}=await db.rpc('campusmoja_mark_notice_read',{p_recipient_id:id});
+    if(error){alert(error.message);return;} await loadOfficialNoticeInbox();
+  }
+
   async function loadSection(id){
     if(id==='confessions')return loadConfessions();
     if(id==='market')return loadKind('market','marketList');
@@ -122,7 +182,8 @@
     if(id==='friends')return loadKind('friend','friendList');
     if(id==='polls')return loadKind('poll','pollList');
     if(id==='hustles')return loadKind('hustle','hustleList');
-    if(id==='admin')return loadAdminQueue();
+    if(id==='admin'){await loadAdminQueue();if(isFounder()){if($('officialNoticeAdminCard'))$('officialNoticeAdminCard').hidden=false;await loadOfficialNoticeHistory();}return;}
+    if(id==='messages')return loadOfficialNoticeInbox();
   }
   function bind(){
     $('confessionSubmit')?.addEventListener('click',submitConfession);
@@ -139,6 +200,16 @@
     });
     document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>loadSection(button.dataset.view)));
     $('adminQueueRefresh')?.addEventListener('click',loadAdminQueue);
+    $('officialNoticeAudience')?.addEventListener('change',syncNoticeAudienceFields);
+    $('officialNoticeStudentSearch')?.addEventListener('input',searchNoticeStudents);
+    $('officialNoticeForm')?.addEventListener('submit',sendOfficialNotice);
+    $('refreshOfficialNoticeHistory')?.addEventListener('click',loadOfficialNoticeHistory);
+    $('refreshOfficialNoticeInbox')?.addEventListener('click',loadOfficialNoticeInbox);
+    document.addEventListener('click',async e=>{
+      const student=e.target.closest('[data-notice-student-id]');if(student){$('officialNoticeStudentId').value=student.dataset.noticeStudentId;$('officialNoticeSelectedStudent').textContent=`Selected: ${student.dataset.noticeStudentName}${student.dataset.noticeStudentCourse?' · '+student.dataset.noticeStudentCourse:''}`;$('officialNoticeStudentResults').innerHTML='';}
+      const read=e.target.closest('[data-notice-read]');if(read)await markOfficialNoticeRead(read.dataset.noticeRead);
+    });
+    syncNoticeAudienceFields();
   }
   document.addEventListener('DOMContentLoaded',bind);
   window.addEventListener('campusmojaready',()=>{
